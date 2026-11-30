@@ -83,15 +83,29 @@ const civilitesFor = (sexe: string): Option[] =>
     sexe === "M" ? !["Mme", "Mlle"].includes(c.value) : sexe === "F" ? c.value !== "M" : false,
   );
 
-/** Obligatoires (comme sur le site) : nom, prénoms, e-mail, profession */
-function validate(f: Form): Errors {
+/** Les trois parties du formulaire */
+type Step = 0 | 1 | 2;
+const STEPS: { title: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { title: "Identité", icon: "person-outline" },
+  { title: "Contact", icon: "call-outline" },
+  { title: "Professionnel", icon: "briefcase-outline" },
+];
+
+/** Contrôle d'une étape. Obligatoires (comme sur le site) : nom, prénoms, e-mail, profession */
+function validate(step: Step, f: Form): Errors {
   const e: Errors = {};
-  if (!f.name.trim()) e.name = "Le nom est obligatoire";
-  if (!f.firstname.trim()) e.firstname = "Les prénoms sont obligatoires";
-  if (!f.email.trim()) e.email = "L'e-mail est obligatoire";
-  else if (!EMAIL.test(f.email.trim())) e.email = "Adresse e-mail invalide";
-  if (f.phone.trim() && !isPhone(f.phone)) e.phone = PHONE_ERROR;
-  if (!f.profession) e.profession = "Choisissez la profession";
+  if (step === 0) {
+    if (!f.name.trim()) e.name = "Le nom est obligatoire";
+    if (!f.firstname.trim()) e.firstname = "Les prénoms sont obligatoires";
+  }
+  if (step === 1) {
+    if (!f.email.trim()) e.email = "L'e-mail est obligatoire";
+    else if (!EMAIL.test(f.email.trim())) e.email = "Adresse e-mail invalide";
+    if (f.phone.trim() && !isPhone(f.phone)) e.phone = PHONE_ERROR;
+  }
+  if (step === 2) {
+    if (!f.profession) e.profession = "Choisissez la profession";
+  }
   return e;
 }
 
@@ -127,6 +141,26 @@ export default function NouveauPersonnel() {
   const [errors, setErrors] = useState<Errors>({});
   const [photo, setPhoto] = useState<PhotoFile | null>(null);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState<Step>(0);
+  const [visited, setVisited] = useState<Set<Step>>(new Set([0]));
+
+  // Changer d'étape : on repart en haut de la page
+  const goTo = (next: Step) => {
+    setStep(next);
+    setVisited((v) => new Set(v).add(next));
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  // « Suivant » contrôle l'étape en cours ; on peut toujours revenir en arrière
+  const next = () => {
+    const e = validate(step, form);
+    setErrors(e);
+    if (Object.keys(e).length > 0) {
+      showToast("Veuillez corriger les champs en rouge.", "error");
+      return;
+    }
+    goTo((step + 1) as Step);
+  };
 
   /** Met à jour un champ et efface son erreur */
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
@@ -145,12 +179,15 @@ export default function NouveauPersonnel() {
 
   const submit = async () => {
     if (saving) return;
-    const e = validate(form);
-    setErrors(e);
-    if (Object.keys(e).length > 0) {
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-      showToast("Veuillez corriger les champs en rouge.", "error");
-      return;
+    // Tout est contrôlé : on ouvre la première étape qui a une erreur
+    for (const s of [0, 1, 2] as Step[]) {
+      const e = validate(s, form);
+      if (Object.keys(e).length > 0) {
+        setErrors(e);
+        goTo(s);
+        showToast(`Étape « ${STEPS[s].title} » : veuillez corriger les champs en rouge.`, "error");
+        return;
+      }
     }
     setSaving(true);
     try {
@@ -163,6 +200,7 @@ export default function NouveauPersonnel() {
   };
 
   const today = new Date();
+  const last = step === STEPS.length - 1;
 
   return (
     <View className="flex-1 bg-page">
@@ -181,8 +219,45 @@ export default function NouveauPersonnel() {
           </Pressable>
           <View className="flex-1">
             <Text className="font-inter-bold text-[20px] leading-8 text-ink">Nouveau personnel</Text>
-            <Text className="font-inter text-[13px] text-muted">Créer un nouveau personnel</Text>
+            <Text className="font-inter text-[13px] text-muted">
+              Étape {step + 1} sur {STEPS.length} · {STEPS[step].title}
+            </Text>
           </View>
+        </View>
+
+        {/* Étapes : on peut revenir à une étape déjà ouverte */}
+        <View className="flex-row gap-2">
+          {STEPS.map((s, i) => {
+            const active = i === step;
+            const done = visited.has(i as Step) && i < step;
+            const reachable = visited.has(i as Step);
+            return (
+              <Pressable
+                key={s.title}
+                disabled={!reachable || active}
+                onPress={() => goTo(i as Step)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active, disabled: !reachable }}
+                accessibilityLabel={`Étape ${i + 1} : ${s.title}`}
+                className="flex-1 active:opacity-80"
+              >
+                <View className={`h-1.5 rounded-full ${active || done ? "bg-primary" : "bg-line"}`} />
+                <View className="mt-1.5 flex-row items-center gap-1">
+                  <Ionicons
+                    name={done ? "checkmark-circle" : s.icon}
+                    size={14}
+                    color={active || done ? "#2B5EA8" : "#9AA7B8"}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    className={`flex-1 font-inter-semibold text-[12px] ${active || done ? "text-primary" : "text-muted"}`}
+                  >
+                    {s.title}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </FixedHeader>
 
@@ -194,6 +269,7 @@ export default function NouveauPersonnel() {
           showsVerticalScrollIndicator={false}
         >
           <View className="w-full max-w-[640px] gap-4 self-center px-5">
+            {step === 0 && (
             <Section title="Identité">
               <PhotoPicker label="Photo" value={photo} onChange={setPhoto} />
               <Input
@@ -262,7 +338,9 @@ export default function NouveauPersonnel() {
                 onChange={(v) => set("sang", v)}
               />
             </Section>
+            )}
 
+            {step === 1 && (
             <Section title="Contact">
               <Input
                 label="E-mail *"
@@ -305,7 +383,9 @@ export default function NouveauPersonnel() {
                 onChangeText={(t) => set("device", t)}
               />
             </Section>
+            )}
 
+            {step === 2 && (
             <Section title="Informations professionnelles">
               <Select
                 label="Profession *"
@@ -359,33 +439,49 @@ export default function NouveauPersonnel() {
                 description="Décoché : le membre du personnel est inactif"
               />
             </Section>
+            )}
           </View>
         </ScrollView>
 
+        {/* Navigation entre les étapes */}
         <View
-          className="flex-row gap-3 border-t border-line bg-white px-5 pt-3"
+          className="gap-2 border-t border-line bg-white px-5 pt-3"
           style={{ paddingBottom: Math.max(insets.bottom, 12) }}
         >
+          <View className="flex-row gap-3">
+            {step > 0 && (
+              <Pressable
+                onPress={() => goTo((step - 1) as Step)}
+                disabled={saving}
+                className="h-[54px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-line bg-white active:opacity-80"
+              >
+                <Ionicons name="chevron-back" size={18} color="#2B5EA8" />
+                <Text className="font-inter-semibold text-base text-primary">Précédent</Text>
+              </Pressable>
+            )}
+            <Pressable
+              onPress={last ? submit : next}
+              disabled={saving}
+              className={`h-[54px] flex-[1.4] flex-row items-center justify-center gap-2 rounded-2xl bg-primary active:opacity-80 ${saving ? "opacity-70" : ""}`}
+            >
+              {saving ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  {last && <Ionicons name="save-outline" size={18} color="#FFFFFF" />}
+                  <Text className="font-inter-semibold text-base text-white">{last ? "Créer" : "Suivant"}</Text>
+                  {!last && <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />}
+                </>
+              )}
+            </Pressable>
+          </View>
           <Pressable
             onPress={() => router.back()}
             disabled={saving}
-            className="h-[54px] flex-1 items-center justify-center rounded-2xl border border-line bg-white active:opacity-80"
+            hitSlop={6}
+            className="items-center py-1 active:opacity-70"
           >
-            <Text className="font-inter-semibold text-base text-ink">Annuler</Text>
-          </Pressable>
-          <Pressable
-            onPress={submit}
-            disabled={saving}
-            className={`h-[54px] flex-[1.4] flex-row items-center justify-center gap-2 rounded-2xl bg-primary active:opacity-80 ${saving ? "opacity-70" : ""}`}
-          >
-            {saving ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <>
-                <Ionicons name="save-outline" size={18} color="#FFFFFF" />
-                <Text className="font-inter-semibold text-base text-white">Créer</Text>
-              </>
-            )}
+            <Text className="font-inter-semibold text-[14px] text-muted">Annuler</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>

@@ -30,20 +30,14 @@ export type PersonnelInput = {
 
 /** Professions proposées (valeur envoyée telle quelle) */
 export const PROFESSIONS = [
-  "Enseignant",
-  "Directeur",
-  "Directeur des études",
   "Censeur",
-  "Éducateur",
-  "Surveillant général",
   "Économe",
-  "Comptable",
+  "Éducateur",
+  "Enseignant",
+  "Nounou",
+  "Parent",
   "Secrétaire",
-  "Bibliothécaire",
-  "Infirmier",
-  "Agent d'entretien",
-  "Gardien",
-  "Chauffeur",
+  "Surveillant général",
 ].map((p) => ({ value: p, label: p }));
 
 /** Corps multipart : booléens en 1/0, champs vides omis, photo en fichier */
@@ -51,7 +45,8 @@ async function toFormData(input: PersonnelInput, photo: PhotoFile | null) {
   const form = new FormData();
   for (const [key, value] of Object.entries(input)) {
     if (typeof value === "boolean") form.append(key, value ? "1" : "0");
-    else if (String(value).trim() !== "") form.append(key, String(value).trim());
+    else if (String(value).trim() !== "")
+      form.append(key, String(value).trim());
   }
   if (photo) {
     if (Platform.OS === "web") {
@@ -67,20 +62,38 @@ async function toFormData(input: PersonnelInput, photo: PhotoFile | null) {
 }
 
 /** Crée un membre du personnel (admin école : rattaché à son établissement par le serveur) */
-export async function createPersonnel(input: PersonnelInput, photo: PhotoFile | null) {
-  if (__DEV__) console.log("Personnel : envoi", JSON.stringify({ ...input, photo: photo ? photo.name : null }, null, 2));
+export async function createPersonnel(
+  input: PersonnelInput,
+  photo: PhotoFile | null,
+) {
+  if (__DEV__)
+    console.log(
+      "Personnel : envoi",
+      JSON.stringify({ ...input, photo: photo ? photo.name : null }, null, 2),
+    );
   try {
     const { data } = await api.post<{ success?: boolean; message?: string }>(
       "/personnels",
       await toFormData(input, photo),
-      { headers: { "Content-Type": "multipart/form-data" }, timeout: photo ? 60000 : undefined },
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: photo ? 60000 : undefined,
+      },
     );
-    if (__DEV__) console.log("Personnel : réponse", JSON.stringify(data, null, 2));
+    if (__DEV__)
+      console.log("Personnel : réponse", JSON.stringify(data, null, 2));
     return okMessage(data, "Personnel créé avec succès.");
   } catch (error) {
     if (__DEV__) {
       const e = error as { response?: { status?: number; data?: unknown } };
-      console.log("Personnel : échec", JSON.stringify({ statut: e.response?.status, reponse: e.response?.data }, null, 2));
+      console.log(
+        "Personnel : échec",
+        JSON.stringify(
+          { statut: e.response?.status, reponse: e.response?.data },
+          null,
+          2,
+        ),
+      );
     }
     throw error;
   }
