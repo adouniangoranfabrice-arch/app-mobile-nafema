@@ -1,44 +1,62 @@
+import { getParentsEleves, lienLabel } from "@/api/parents";
 import PedagogyList from "@/components/gestion/PedagogyList";
-import { useStudents } from "@/context/StudentsContext";
-import { INITIAL_LINKS, INITIAL_PARENTS, parentName } from "@/data/families";
-import { fullName } from "@/data/students";
-import { useGestion } from "@/hooks/use-gestion";
+import { getMe } from "@/api/auth";
+import { useApiList } from "@/hooks/use-api-list";
+import { useSegments } from "expo-router";
 import { initials } from "@/utils/text";
 
+const plural = (n: number) => (n > 1 ? "s" : "");
+
+/** Parents - Élèves : GET /parents-eleves (parent, élève, lien de parenté, responsable financier, contact d'urgence) */
 export default function ParentsEleves() {
-  const { school } = useGestion();
-  const { students } = useStudents();
+  const adminSchool = useSegments()[0] === "(adminschool)";
+  const { items: links, status, refreshing, error, retry, refresh } = useApiList(async () => {
+    // Admin école : la liste est ramenée à l'établissement du compte
+    const school = adminSchool ? ((await getMe().catch(() => null))?.etablissement ?? null) : null;
+    return getParentsEleves(school);
+  });
 
-  const items = INITIAL_LINKS.flatMap((l) => {
-    const parent = INITIAL_PARENTS.find((p) => p.id === l.parentId);
-    const student = students.find((s) => s.id === l.studentId);
-    if (!parent || !student) return [];
-    if (school && student.school !== school) return [];
-
-    const roles = [
-      l.financialResponsible ? "Responsable financier" : "",
-      l.emergencyContact ? "Contact d'urgence" : "",
-    ].filter(Boolean);
-
-    return [
-      {
-        id: l.id,
-        title: fullName(student),
-        initials: initials(`${student.firstNames} ${student.lastName}`),
-        highlight: `${l.relation} : ${parentName(parent)}`,
-        lines: [student.school, ...(roles.length ? [roles.join(" · ")] : [])],
-      },
-    ];
-  }).sort((a, b) => a.title.localeCompare(b.title, "fr"));
+  const items = [...links]
+    .sort((a, b) => a.parent_name.localeCompare(b.parent_name, "fr"))
+    .map((l) => ({
+      id: l.public_key || `${l.parent_name}-${l.eleve_name}`,
+      title: l.parent_name || "Parent sans nom",
+      initials: initials(l.parent_name),
+      highlight: `${lienLabel(l.lien)} de ${l.eleve_name || "élève sans nom"}`,
+      lines: [
+        ...(l.matricule ? [`Matricule : ${l.matricule}`] : []),
+        ...(l.profession ? [l.profession] : []),
+      ],
+      badge: { label: lienLabel(l.lien), tone: "blue" as const },
+      tags: [
+        {
+          label: `Resp. financier : ${l.payeur ? "Oui" : "Non"}`,
+          tone: l.payeur ? ("green" as const) : ("slate" as const),
+        },
+        {
+          label: `Contact urgence : ${l.contact_urgent ? "Oui" : "Non"}`,
+          tone: l.contact_urgent ? ("amber" as const) : ("slate" as const),
+        },
+      ],
+    }));
 
   return (
     <PedagogyList
       title="Parents - Élèves"
-      summary={`${items.length} lien${items.length > 1 ? "s" : ""}`}
+      summary={
+        status === "loading"
+          ? "Chargement…"
+          : `${items.length} association${plural(items.length)} affichée${plural(items.length)}`
+      }
       items={items}
       icon="people-outline"
-      searchPlaceholder="Rechercher un élève, un parent"
-      emptyLabel="Aucun lien trouvé."
+      searchPlaceholder="Rechercher par nom ou lien…"
+      emptyLabel="Aucune association parent - élève."
+      status={status}
+      onRetry={retry}
+      errorMessage={error}
+      refreshing={refreshing}
+      onRefresh={refresh}
     />
   );
 }

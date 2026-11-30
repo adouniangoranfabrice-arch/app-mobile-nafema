@@ -1,4 +1,5 @@
 import AddStudentModal from "@/components/gestion/AddStudentModal";
+import EleveApiDetail from "@/components/gestion/EleveApiDetail";
 import ActionButton from "@/components/ui/ActionButton";
 import FixedHeader from "@/components/ui/FixedHeader";
 import { showToast } from "@/components/ui/Toast";
@@ -20,7 +21,14 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const val = (v?: string) => (v && v.trim() ? v : "—");
 
+/** Fiche élève : élève de la base (public_key), sinon élève fictif de l’espace enseignant (id) */
 export default function EleveDetail() {
+  const { public_key, name } = useLocalSearchParams<{ public_key?: string; name?: string }>();
+  if (public_key) return <EleveApiDetail publicKey={public_key} name={name} />;
+  return <FictiveEleveDetail />;
+}
+
+function FictiveEleveDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();

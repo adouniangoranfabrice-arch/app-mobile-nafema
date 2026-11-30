@@ -1,6 +1,7 @@
 import FixedHeader from "@/components/ui/FixedHeader";
 import PageBar from "@/components/ui/PageBar";
 import SearchBar from "@/components/ui/SearchBar";
+import { SkeletonList } from "@/components/ui/Skeleton";
 import { Tone } from "@/organisation/types";
 import { Badge } from "@/organisation/ui";
 import { normalize } from "@/utils/text";
@@ -18,6 +19,8 @@ export type PedagogyItem = {
   highlight: string; // la ligne en couleur sous le titre
   lines: string[];
   badge?: { label: string; tone: Tone };
+  /** Petits badges sous le texte (ex. « Resp. financier ») */
+  tags?: { label: string; tone: Tone }[];
   initials?: string; // à la place de l'icône
 };
 
@@ -31,6 +34,11 @@ export default function PedagogyList({
   emptyLabel,
   addLabel,
   onAdd,
+  status = "idle",
+  onRetry,
+  errorMessage,
+  refreshing = false,
+  onRefresh,
 }: {
   title: string;
   summary: string;
@@ -40,6 +48,13 @@ export default function PedagogyList({
   emptyLabel: string;
   addLabel?: string;
   onAdd?: () => void;
+  /** Liste chargée depuis l'API : squelette pendant le chargement, message et « Réessayer » en cas d'échec */
+  status?: "loading" | "failed" | "idle";
+  onRetry?: () => void;
+  /** Raison de l’échec (message du serveur) */
+  errorMessage?: string;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }) {
   const router = useRouter();
   const listRef = useRef<FlatList<PedagogyItem>>(null);
@@ -52,7 +67,7 @@ export default function PedagogyList({
     (i) =>
       !q ||
       normalize(
-        [i.title, i.highlight, ...i.lines, i.badge?.label ?? ""].join(" "),
+        [i.title, i.highlight, ...i.lines, i.badge?.label ?? "", ...(i.tags ?? []).map((t) => t.label)].join(" "),
       ).includes(q),
   );
 
@@ -114,8 +129,10 @@ export default function PedagogyList({
       <FlatList
         ref={listRef}
         className="flex-1"
-        data={shown}
+        data={status === "loading" ? [] : shown}
         keyExtractor={(i) => i.id}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         contentContainerStyle={{ paddingTop: 12, paddingBottom: 16 }}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
@@ -153,6 +170,13 @@ export default function PedagogyList({
                     {line}
                   </Text>
                 ))}
+                {!!item.tags?.length && (
+                  <View className="mt-2 flex-row flex-wrap gap-1.5">
+                    {item.tags.map((t) => (
+                      <Badge key={t.label} label={t.label} tone={t.tone} />
+                    ))}
+                  </View>
+                )}
               </View>
               {item.badge && (
                 <Badge label={item.badge.label} tone={item.badge.tone} />
@@ -161,13 +185,36 @@ export default function PedagogyList({
           </View>
         )}
         ListEmptyComponent={
-          <View className="w-full max-w-[640px] self-center px-5">
-            <View className="items-center rounded-3xl bg-white py-12">
-              <Text className="font-inter text-[14px] text-muted">
-                {emptyLabel}
-              </Text>
+          status === "loading" ? (
+            <SkeletonList />
+          ) : (
+            <View className="w-full max-w-[640px] self-center px-5">
+              <View className="items-center gap-3 rounded-3xl bg-white py-12">
+                {status === "failed" && (
+                  <Ionicons name="cloud-offline-outline" size={28} color="#9AA7B8" />
+                )}
+                <Text className="text-center font-inter text-[14px] text-muted">
+                  {status === "failed"
+                    ? "Impossible de charger la liste."
+                    : q
+                      ? "Aucun résultat pour cette recherche."
+                      : emptyLabel}
+                </Text>
+                {status === "failed" && !!errorMessage && (
+                  <Text className="px-6 text-center font-inter text-xs text-muted">
+                    {errorMessage}
+                  </Text>
+                )}
+                {status === "failed" && onRetry && (
+                  <Pressable onPress={onRetry} className="active:opacity-70">
+                    <Text className="font-inter-semibold text-[14px] text-primary">
+                      Réessayer
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
-          </View>
+          )
         }
       />
 

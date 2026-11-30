@@ -1,4 +1,4 @@
-import type { Eleve } from "@/api/eleves";
+import { ELEVE_VIDE, type Eleve } from "@/api/eleves";
 
 /*
  * Élèves fictifs d'une classe, en attendant que la base relie les élèves à leur classe.
@@ -55,6 +55,7 @@ export function fictiveEleves(classeKey: string, classeName: string, niveauName:
     used.add(full);
     const matricule = `${String(Math.floor(rand() * 1e8)).padStart(8, "0")}${String.fromCharCode(65 + Math.floor(rand() * 26))}`;
     eleves.push({
+      ...ELEVE_VIDE,
       public_key: `FICTIF-${classeKey}-${i}`,
       nom,
       prenoms,

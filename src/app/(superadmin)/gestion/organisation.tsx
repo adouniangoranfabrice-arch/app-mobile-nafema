@@ -19,7 +19,7 @@ import { EntityConfig, EntityKey, OrgRecord } from "@/organisation/types";
 import { Badge, IconButton, MONO } from "@/organisation/ui";
 import { normalize } from "@/utils/text";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -61,6 +61,10 @@ function EntityList({ config }: { config: EntityConfig }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [order, setOrder] = useState("asc");
   const [adding, setAdding] = useState(false);
+  // Admin école : un personnel se crée sur la base (POST /personnels), dans son propre formulaire
+  const adminSchool = useSegments()[0] === "(adminschool)";
+  const startAdding = () =>
+    config.key === "personnels" && adminSchool ? router.push(href("nouveau-personnel")) : setAdding(true);
   const [editing, setEditing] = useState<OrgRecord | null>(null);
 
   const all = records(config.key);
@@ -209,7 +213,7 @@ function EntityList({ config }: { config: EntityConfig }) {
         {/* Bouton d'ajout */}
         {canEdit && (
           <Pressable
-            onPress={() => setAdding(true)}
+            onPress={startAdding}
             className="h-[54px] flex-row items-center justify-center gap-2 rounded-2xl bg-primary active:opacity-80"
           >
             <Ionicons name="add" size={22} color="#FFFFFF" />

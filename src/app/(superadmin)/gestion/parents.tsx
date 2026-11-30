@@ -1,36 +1,57 @@
+import { getParents } from "@/api/parents";
 import PedagogyList from "@/components/gestion/PedagogyList";
-import { INITIAL_PARENTS, parentName } from "@/data/families";
-import { useGestion } from "@/hooks/use-gestion";
+import { getMe } from "@/api/auth";
+import { useApiList } from "@/hooks/use-api-list";
+import { useSegments } from "expo-router";
 import { initials } from "@/utils/text";
 
-export default function Parents() {
-  const { school } = useGestion();
+const plural = (n: number) => (n > 1 ? "s" : "");
 
-  const items = INITIAL_PARENTS.filter((p) => !school || p.school === school)
-    .sort((a, b) => parentName(a).localeCompare(parentName(b), "fr"))
+/** Parents : GET /parents (nom, e-mail, profession, téléphone secondaire, établissement) */
+export default function Parents() {
+  const adminSchool = useSegments()[0] === "(adminschool)";
+  const { items: parents, status, refreshing, error, retry, refresh } = useApiList(async () => {
+    // Admin école : la liste est ramenée à l'établissement du compte
+    const school = adminSchool ? ((await getMe().catch(() => null))?.etablissement ?? null) : null;
+    return getParents(school);
+  });
+
+  const items = [...parents]
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"))
     .map((p) => ({
-      id: p.id,
-      title: parentName(p),
-      initials: initials(`${p.firstNames} ${p.lastName}`),
-      highlight: p.school,
+      id: p.public_key || p.name,
+      title: p.name || "Parent sans nom",
+      initials: initials(p.name),
+      highlight: p.profession || "Profession non renseignée",
+      // Comme les colonnes du site : Email, Tél. secondaire (« — » si vide), puis les enfants
       lines: [
-        [p.phone, p.phone2].filter(Boolean).join(" · "),
-        ...(p.email ? [p.email] : []),
-        `${p.profession} · ${p.district}`,
+        `E-mail : ${p.email || "—"}`,
+        `Tél. secondaire : ${p.phone2 || "—"}`,
+        ...(p.phone ? [`Téléphone : ${p.phone}`] : []),
+        ...(p.eleves.length
+          ? [`${p.eleves.length > 1 ? "Enfants" : "Enfant"} : ${p.eleves.join(", ")}`]
+          : []),
       ],
-      badge: p.active
-        ? { label: "Actif", tone: "green" as const }
-        : { label: "Inactif", tone: "slate" as const },
+      tags: p.etab_name ? [{ label: p.etab_name, tone: "slate" as const }] : [],
     }));
 
   return (
     <PedagogyList
       title="Parents"
-      summary={`${items.length} parent${items.length > 1 ? "s" : ""}`}
+      summary={
+        status === "loading"
+          ? "Chargement…"
+          : `${items.length} parent${plural(items.length)} affiché${plural(items.length)}`
+      }
       items={items}
       icon="person-outline"
-      searchPlaceholder="Rechercher un parent, un téléphone, une école"
-      emptyLabel="Aucun parent trouvé."
+      searchPlaceholder="Rechercher un parent, un enfant, une profession…"
+      emptyLabel="Aucun parent enregistré."
+      status={status}
+      onRetry={retry}
+      errorMessage={error}
+      refreshing={refreshing}
+      onRefresh={refresh}
     />
   );
 }
