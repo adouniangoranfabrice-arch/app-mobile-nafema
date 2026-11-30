@@ -159,3 +159,47 @@ export async function getPersonnels() {
   if (__DEV__ && raw[0]) console.log("Personnel reçu (exemple) :", JSON.stringify(raw[0])); // pour caler les champs
   return raw.map(toPersonnel);
 }
+
+/* ---------- Détail : GET /personnels/{personnel} ---------- */
+
+export type PersonnelDetail = Personnel & {
+  email: string;
+  civility: string;
+  sang: string;
+  residence: string;
+  city: string;
+  device: string;
+  modifie_le: string;
+  /** Compte de connexion actif (user_active) ; null si la réponse ne le dit pas */
+  user_active: boolean | null;
+  /** Dernière connexion ("" : jamais connecté) */
+  connected_at: string;
+};
+
+/** Un personnel : champs de la liste + ceux du formulaire (lus à plat ou dans un objet « user ») */
+export async function getPersonnel(publicKey: string): Promise<PersonnelDetail> {
+  const { data } = await api.get<{ data?: RawPersonnel } & RawPersonnel>(
+    `/personnels/${encodeURIComponent(publicKey)}`,
+  );
+  const body = (data?.data ?? data) as RawPersonnel;
+  if (__DEV__) console.log("Personnel reçu (détail) :", JSON.stringify(body)); // pour caler les champs
+  // Le compte utilisateur peut être imbriqué : ses champs complètent ceux du personnel
+  const user = body.user && typeof body.user === "object" ? (body.user as RawPersonnel) : {};
+  const raw: RawPersonnel = { ...user, ...body, public_key: body.public_key ?? publicKey };
+  const pick = (...keys: string[]) => keys.map((k) => txt(raw[k])).find(Boolean) ?? "";
+  return {
+    ...toPersonnel(raw),
+    email: pick("adresse_email", "email", "user_email"),
+    civility: pick("civility", "civilite"),
+    sang: pick("sang", "groupe_sang"),
+    residence: pick("residence"),
+    city: pick("city", "ville"),
+    device: pick("device"),
+    modifie_le: pick("modifie_le", "updated_at"),
+    user_active:
+      raw.user_active === undefined || raw.user_active === null
+        ? null
+        : [true, 1, "1", "true"].includes(raw.user_active as never),
+    connected_at: pick("connected_at", "last_login"),
+  };
+}

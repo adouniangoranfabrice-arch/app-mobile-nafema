@@ -39,6 +39,7 @@ export default function Personnels() {
         `Grade : ${p.grade || "—"} · Spécialité : ${p.speciality || "—"}`,
         `Téléphone : ${p.phone || "—"}`,
       ],
+      onPress: () => router.push(href("personnel-detail", { public_key: p.public_key, name: p.name })),
       badge: p.active
         ? { label: "Actif", tone: "green" as const }
         : { label: "Inactif", tone: "slate" as const },

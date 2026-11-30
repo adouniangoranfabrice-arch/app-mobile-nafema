@@ -22,6 +22,8 @@ export type PedagogyItem = {
   /** Petits badges sous le texte (ex. « Resp. financier ») */
   tags?: { label: string; tone: Tone }[];
   initials?: string; // à la place de l'icône
+  /** Toucher la carte (ex. ouvrir le détail) : une flèche s’affiche à droite */
+  onPress?: () => void;
 };
 
 /** Une liste de l'espace enseignant : titre, recherche et ajout fixes, puis des cartes par pages de 20 */
@@ -137,7 +139,13 @@ export default function PedagogyList({
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <View className="w-full max-w-[640px] self-center px-5 pb-3">
-            <View className="flex-row items-center gap-3 rounded-3xl bg-white p-4 shadow-sm">
+            <Pressable
+              onPress={item.onPress}
+              disabled={!item.onPress}
+              accessibilityRole={item.onPress ? "button" : undefined}
+              accessibilityLabel={item.onPress ? `${item.title}, voir le détail` : undefined}
+              className="flex-row items-center gap-3 rounded-3xl bg-white p-4 shadow-sm active:opacity-80"
+            >
               {item.initials ? (
                 <View className="h-11 w-11 items-center justify-center rounded-full bg-soft">
                   <Text className="font-inter-bold text-[14px] text-primary">
@@ -181,7 +189,10 @@ export default function PedagogyList({
               {item.badge && (
                 <Badge label={item.badge.label} tone={item.badge.tone} />
               )}
-            </View>
+              {item.onPress && (
+                <Ionicons name="chevron-forward" size={18} color="#6B7A90" />
+              )}
+            </Pressable>
           </View>
         )}
         ListEmptyComponent={
