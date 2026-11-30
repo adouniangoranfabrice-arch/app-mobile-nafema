@@ -1,8 +1,10 @@
 import { apiErrorMessage } from "@/api/client";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Une liste chargée depuis l'API : chargement, échec, tirer pour actualiser */
-export function useApiList<T>(load: () => Promise<T[]>) {
+export function useApiList<T>(load: () => Promise<T[]>, options: { reloadOnFocus?: boolean } = {}) {
+  const reloadOnFocus = !!options.reloadOnFocus;
   const [items, setItems] = useState<T[]>([]);
   const [status, setStatus] = useState<"loading" | "failed" | "idle">("loading");
   const [refreshing, setRefreshing] = useState(false);
@@ -12,10 +14,11 @@ export function useApiList<T>(load: () => Promise<T[]>) {
   const loadRef = useRef(load);
   loadRef.current = load;
 
-  const run = useCallback(async (mode: "loading" | "refreshing") => {
+  // silent : mise à jour discrète au retour sur l’écran (un élément a pu être ajouté)
+  const run = useCallback(async (mode: "loading" | "refreshing" | "silent") => {
     const request = ++lastRequest.current;
     if (mode === "loading") setStatus("loading");
-    else setRefreshing(true);
+    else if (mode === "refreshing") setRefreshing(true);
     try {
       const list = await loadRef.current();
       if (request !== lastRequest.current) return;
@@ -25,7 +28,7 @@ export function useApiList<T>(load: () => Promise<T[]>) {
     } catch (e) {
       if (__DEV__) console.log("Chargement de liste : échec", e);
       if (request === lastRequest.current) setError(apiErrorMessage(e));
-      if (request === lastRequest.current) setStatus((st) => (mode === "refreshing" && st === "idle" ? st : "failed"));
+      if (request === lastRequest.current) setStatus((st) => (mode !== "loading" && st === "idle" ? st : "failed"));
     } finally {
       if (request === lastRequest.current) setRefreshing(false);
     }
@@ -37,6 +40,14 @@ export function useApiList<T>(load: () => Promise<T[]>) {
       lastRequest.current++; // écran quitté : la réponse en cours est ignorée
     };
   }, [run]);
+
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (reloadOnFocus && focusedOnce.current) run("silent");
+      focusedOnce.current = true;
+    }, [reloadOnFocus, run]),
+  );
 
   return {
     items,

@@ -1,4 +1,5 @@
 import { api, okMessage } from "@/api/client";
+import { fetchAllPages } from "@/api/pages";
 import { Platform } from "react-native";
 
 /** Photo choisie sur le téléphone (facultative) */
@@ -97,4 +98,64 @@ export async function createPersonnel(
     }
     throw error;
   }
+}
+
+/* ---------- Liste : GET /personnels ---------- */
+
+export type Personnel = {
+  public_key: string;
+  user_key: string;
+  name: string; // « ADOU Jules »
+  sexe: string;
+  birth_day: string;
+  birth_of: string;
+  nationality: string;
+  phone: string;
+  photo: string;
+  profession: string;
+  matricule: string;
+  statut: string;
+  grade: string;
+  speciality: string;
+  recrute_le: string;
+  cree_le: string;
+  active: boolean;
+  etab_name: string;
+  etab_key: string;
+};
+
+type RawPersonnel = Record<string, unknown>;
+
+const txt = (v: unknown) => (v === null || v === undefined ? "" : String(v).trim());
+
+function toPersonnel(p: RawPersonnel): Personnel {
+  const etab = p.etablissement && typeof p.etablissement === "object" ? (p.etablissement as Record<string, unknown>) : null;
+  return {
+    public_key: txt(p.public_key),
+    user_key: txt(p.user_public_key),
+    name: txt(p.full_name) || [txt(p.name), txt(p.firstname)].filter(Boolean).join(" "),
+    sexe: txt(p.sexe).toUpperCase().slice(0, 1),
+    birth_day: txt(p.birth_day),
+    birth_of: txt(p.birth_of),
+    nationality: txt(p.nationality),
+    phone: txt(p.phone),
+    photo: txt(p.photo),
+    profession: txt(p.profession),
+    matricule: txt(p.numero_matricule ?? p.matricule),
+    statut: txt(p.statut),
+    grade: txt(p.pers_grade ?? p.grade),
+    speciality: txt(p.speciality),
+    recrute_le: txt(p.recrute_le),
+    cree_le: txt(p.cree_le),
+    active: [true, 1, "1", "true"].includes(p.active as never),
+    etab_name: txt(p.etablissement_nom ?? p.etab_name) || txt(etab?.name),
+    etab_key: txt(p.etablissement_public_key) || txt(etab?.public_key),
+  };
+}
+
+/** Tous les personnels, page après page : la recherche se fait dans l'application */
+export async function getPersonnels() {
+  const raw = await fetchAllPages<RawPersonnel>("/personnels", (p) => txt(p.public_key) || JSON.stringify(p));
+  if (__DEV__ && raw[0]) console.log("Personnel reçu (exemple) :", JSON.stringify(raw[0])); // pour caler les champs
+  return raw.map(toPersonnel);
 }

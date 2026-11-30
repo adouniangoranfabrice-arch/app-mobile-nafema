@@ -21,7 +21,7 @@ import { useLogout } from "@/hooks/use-logout";
 import { useOrganisation } from "@/organisation/OrganisationContext";
 import { ENTITIES, ENTITY_KEYS } from "@/organisation/entities";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode, useState } from "react";
 import {
@@ -528,6 +528,8 @@ function AdministrationManagement() {
     router.push(href("organisation", { entity }));
 
   const staff = records("personnels").length;
+  // Admin école : la liste réelle (GET /personnels) ; super admin : la rubrique Organisation
+  const adminSchool = useSegments()[0] === "(adminschool)";
   const roles = records("roles").filter((r) => r.guard === "web").length;
   const permissions = records("permissions").filter(
     (p) => p.guard === "web",
@@ -537,7 +539,11 @@ function AdministrationManagement() {
     <AccordionCard
       icon="shield-checkmark-outline"
       title="Administration"
-      subtitle={`${canUse("utilisateurs") ? "Utilisateurs · " : ""}${staff} personnel${plural(staff)}`}
+      subtitle={
+        adminSchool
+          ? `${canUse("utilisateurs") ? "Utilisateurs · " : ""}Personnels`
+          : `${canUse("utilisateurs") ? "Utilisateurs · " : ""}${staff} personnel${plural(staff)}`
+      }
     >
       {canUse("utilisateurs") && (
         <LinkRow
@@ -550,8 +556,8 @@ function AdministrationManagement() {
       <LinkRow
         icon="briefcase-outline"
         title="Personnels"
-        summary={`${staff} personnel(s)`}
-        onPress={() => open("personnels")}
+        summary={adminSchool ? "Liste des personnels" : `${staff} personnel(s)`}
+        onPress={() => (adminSchool ? router.push(href("personnels")) : open("personnels"))}
       />
 
       {/* Rôles & permissions : se déroule en trois accès */}
