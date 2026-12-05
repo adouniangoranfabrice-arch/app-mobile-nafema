@@ -43,7 +43,10 @@ export default function gestion() {
   const { canOpen, canUse } = useGestion();
   // Super admin : « Paramètres » (le profil), puis seulement DREN & IEPP, Organisation scolaire, Finances & abonnements, Administration.
   // Les autres espaces (admin école, enseignant) gardent tous leurs cadres.
-  const others = useSegments()[0] !== "(superadmin)";
+  const space = useSegments()[0];
+  const others = space !== "(superadmin)";
+  // Super admin et admin école : « Paramètres » (Profil, Sécurité, Apparence) ; enseignant : son profil
+  const settings = space === "(superadmin)" || space === "(adminschool)";
 
   return (
     <View className="flex-1 bg-page">
@@ -69,7 +72,7 @@ export default function gestion() {
       >
         <View className="w-full max-w-[640px] gap-4 self-center px-5">
           <Stagger>
-            <PersonalInformation settings={!others} />
+            <PersonalInformation settings={settings} />
             {others && canOpen("periodes") && <AcademicManagement />}
             {others && <SchoolingManagement />}
             {others && canOpen("familles") && <FamilyManagement />}
