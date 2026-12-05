@@ -8,8 +8,12 @@ import { Pressable, Text, View } from "react-native";
 export const REVEAL_SECONDS = 180;
 
 type Props = {
-  /** Nom de l'établissement créé */
+  /** Sous-titre : nom de l'établissement créé, ou de la personne */
   school: string;
+  /** Titre de l'encart (« Accès du gérant » par défaut) */
+  title?: string;
+  /** À qui transmettre les identifiants (« au gérant » par défaut) */
+  recipient?: string;
   email: string;
   password: string;
   /** Appelé à la fin des 3 minutes ou à la fermeture : le mot de passe n'est plus gardé */
@@ -22,7 +26,14 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
  * Identifiants du gérant, affichés une seule fois après la création, pendant 3 minutes.
  * Passé ce délai, l'encart disparaît et le mot de passe n'est plus conservé dans l'application.
  */
-export default function PasswordReveal({ school, email, password, onDone }: Props) {
+export default function PasswordReveal({
+  school,
+  email,
+  password,
+  onDone,
+  title = "Accès du gérant",
+  recipient = "au gérant",
+}: Props) {
   // Heure de fin fixe : le décompte reste juste même si l'application passe en arrière-plan
   const [endsAt] = useState(() => Date.now() + REVEAL_SECONDS * 1000);
   const [left, setLeft] = useState(REVEAL_SECONDS);
@@ -68,7 +79,7 @@ export default function PasswordReveal({ school, email, password, onDone }: Prop
           <Ionicons name="key-outline" size={20} color="#1B2A41" />
         </View>
         <View className="flex-1">
-          <Text className="font-inter-bold text-[15px] text-ink">Accès du gérant</Text>
+          <Text className="font-inter-bold text-[15px] text-ink">{title}</Text>
           <Text numberOfLines={1} className="font-inter text-xs text-[#7A5F00]">
             {school}
           </Text>
@@ -132,7 +143,7 @@ export default function PasswordReveal({ school, email, password, onDone }: Prop
           <View className="h-full rounded-full bg-[#7A5F00]" style={{ width: `${progress * 100}%` }} />
         </View>
         <Text className="font-inter text-xs text-[#7A5F00]">
-          Notez-le et transmettez-le au gérant : il disparaît dans {mmss(left)} et ne sera plus affiché.
+          Notez-le et transmettez-le {recipient} : il disparaît dans {mmss(left)} et ne sera plus affiché.
         </Text>
       </View>
     </View>

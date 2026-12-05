@@ -1,5 +1,6 @@
 import { api, okMessage } from "@/api/client";
 import { fetchAllPages } from "@/api/pages";
+import { findPassword, hidePasswords } from "@/utils/passwords";
 import { Platform } from "react-native";
 
 /** Photo choisie sur le téléphone (facultative) */
@@ -62,11 +63,17 @@ async function toFormData(input: PersonnelInput, photo: PhotoFile | null) {
   return form;
 }
 
+export type CreatedPersonnel = {
+  message: string;
+  /** Mot de passe du compte, généré et renvoyé par le serveur ("" s’il ne le renvoie pas) */
+  password: string;
+};
+
 /** Crée un membre du personnel (admin école : rattaché à son établissement par le serveur) */
 export async function createPersonnel(
   input: PersonnelInput,
   photo: PhotoFile | null,
-) {
+): Promise<CreatedPersonnel> {
   if (__DEV__)
     console.log(
       "Personnel : envoi",
@@ -82,15 +89,15 @@ export async function createPersonnel(
       },
     );
     if (__DEV__)
-      console.log("Personnel : réponse", JSON.stringify(data, null, 2));
-    return okMessage(data, "Personnel créé avec succès.");
+      console.log("Personnel : réponse", JSON.stringify(hidePasswords(data), null, 2)); // jamais le mot de passe en clair
+    return { message: okMessage(data, "Personnel créé avec succès."), password: findPassword(data) };
   } catch (error) {
     if (__DEV__) {
       const e = error as { response?: { status?: number; data?: unknown } };
       console.log(
         "Personnel : échec",
         JSON.stringify(
-          { statut: e.response?.status, reponse: e.response?.data },
+          { statut: e.response?.status, reponse: hidePasswords(e.response?.data) },
           null,
           2,
         ),

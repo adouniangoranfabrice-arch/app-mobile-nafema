@@ -2,6 +2,7 @@ import { apiErrorMessage } from "@/api/client";
 import { CIVILITES, GENRES } from "@/api/etablissements";
 import { GROUPES_SANGUINS, NATIONALITES } from "@/api/inscriptions";
 import { createPersonnel, PersonnelInput, PhotoFile, PROFESSIONS } from "@/api/personnels";
+import PasswordReveal from "@/components/gestion/PasswordReveal";
 import CheckboxRow from "@/components/ui/CheckboxRow";
 import DateField from "@/components/ui/DateField";
 import FixedHeader from "@/components/ui/FixedHeader";
@@ -14,7 +15,7 @@ import { PHONE_ERROR, PHONE_INPUT, isPhone, toPhone } from "@/utils/phone";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ReactNode, useRef, useState } from "react";
+import { ReactNode, useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -23,6 +24,7 @@ import {
   ScrollView,
   ScrollViewInstance,
   Text,
+  Modal,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -141,6 +143,14 @@ export default function NouveauPersonnel() {
   const [errors, setErrors] = useState<Errors>({});
   const [photo, setPhoto] = useState<PhotoFile | null>(null);
   const [saving, setSaving] = useState(false);
+  // Identifiants du compte créé : affichés 3 minutes dans une pop-up, puis oubliés
+  const [access, setAccess] = useState<{ name: string; email: string; password: string } | null>(null);
+
+  // Fin des 3 minutes ou fermeture : le mot de passe n’est plus gardé, on revient à la liste
+  const closeAccess = useCallback(() => {
+    setAccess(null);
+    router.back();
+  }, [router]);
   const [step, setStep] = useState<Step>(0);
   const [visited, setVisited] = useState<Set<Step>>(new Set([0]));
 
@@ -191,8 +201,15 @@ export default function NouveauPersonnel() {
     }
     setSaving(true);
     try {
-      showToast(await createPersonnel(toInput(form), photo));
-      router.back();
+      const input = toInput(form);
+      const { message, password } = await createPersonnel(input, photo);
+      showToast(message);
+      if (password) {
+        // Le formulaire reste derrière la pop-up jusqu’à sa fermeture
+        setAccess({ name: `${input.name} ${input.firstname}`.trim(), email: input.adresse_email, password });
+      } else {
+        router.back();
+      }
     } catch (error) {
       showToast(apiErrorMessage(error), "error");
       setSaving(false);
@@ -485,6 +502,34 @@ export default function NouveauPersonnel() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Mot de passe généré : pop-up de 3 minutes */}
+      <Modal
+        visible={!!access}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeAccess}
+      >
+        <View className="flex-1 items-center justify-center bg-black/50 px-5">
+          <View className="w-full max-w-[480px] gap-3">
+            <View className="flex-row items-center gap-2 rounded-2xl bg-white px-4 py-3">
+              <Ionicons name="checkmark-circle" size={20} color="#15803D" />
+              <Text className="flex-1 font-inter-semibold text-[14px] text-ink">Personnel créé avec succès</Text>
+            </View>
+            {access && (
+              <PasswordReveal
+                title="Accès du personnel"
+                recipient="à la personne concernée"
+                school={access.name}
+                email={access.email}
+                password={access.password}
+                onDone={closeAccess}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
