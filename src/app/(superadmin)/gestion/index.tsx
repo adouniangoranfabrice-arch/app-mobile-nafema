@@ -41,10 +41,13 @@ const plural = (n: number) => (n > 1 ? "s" : "");
 export default function gestion() {
   const signOut = useLogout();
   const { canOpen, canUse } = useGestion();
+  // Super admin : « Paramètres » (le profil), puis seulement DREN & IEPP, Organisation scolaire, Finances & abonnements, Administration.
+  // Les autres espaces (admin école, enseignant) gardent tous leurs cadres.
+  const others = useSegments()[0] !== "(superadmin)";
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       <FixedHeader>
         <View>
@@ -66,15 +69,15 @@ export default function gestion() {
       >
         <View className="w-full max-w-[640px] gap-4 self-center px-5">
           <Stagger>
-            <PersonalInformation />
-            {canOpen("periodes") && <AcademicManagement />}
-            <SchoolingManagement />
-            {canOpen("familles") && <FamilyManagement />}
+            <PersonalInformation settings={!others} />
+            {others && canOpen("periodes") && <AcademicManagement />}
+            {others && <SchoolingManagement />}
+            {others && canOpen("familles") && <FamilyManagement />}
             {(canOpen("drenas") || canOpen("iepps")) && <DrenasManagement />}
             {ENTITY_KEYS.some(canUse) && <OrganisationManagement />}
-            {canOpen("evaluations") && <PedagogyManagement />}
+            {others && canOpen("evaluations") && <PedagogyManagement />}
             {canOpen("finances") && <FinanceManagement />}
-            {(canOpen("echeances") || canOpen("absences")) && <SchoolLifeManagement />}
+            {others && (canOpen("echeances") || canOpen("absences")) && <SchoolLifeManagement />}
             {canUse("personnels") && <AdministrationManagement />}
 
             <Pressable
@@ -95,25 +98,26 @@ export default function gestion() {
 
 /* ---------- Cadre « Informations personnelles » ---------- */
 
-function PersonalInformation() {
+/** settings : le super admin le voit sous le nom « Paramètres » */
+function PersonalInformation({ settings = false }: { settings?: boolean }) {
   const router = useRouter();
   const { href } = useGestion();
 
   return (
     <Pressable
-      onPress={() => router.push(href("informations"))}
+      onPress={() => router.push(href(settings ? "parametres" : "informations"))}
       accessibilityRole="button"
       className="flex-row items-center gap-3.5 rounded-3xl bg-white p-4 shadow-sm active:opacity-80"
     >
       <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
-        <Ionicons name="person-outline" size={24} color="#FFE600" />
+        <Ionicons name={settings ? "settings-outline" : "person-outline"} size={24} color="#FFE600" />
       </View>
       <View className="flex-1">
         <Text className="font-inter-bold text-[17px] text-ink">
-          Informations personnelles
+          {settings ? "Paramètres" : "Informations personnelles"}
         </Text>
         <Text numberOfLines={1} className="font-inter text-xs text-muted">
-          Consulter mon profil
+          {settings ? "Profil, sécurité et apparence" : "Consulter mon profil"}
         </Text>
       </View>
       <View className="h-9 w-9 items-center justify-center rounded-full bg-soft">

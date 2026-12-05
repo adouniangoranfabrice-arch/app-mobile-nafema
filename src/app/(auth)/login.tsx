@@ -1,3 +1,4 @@
+import Logo from "@/components/ui/Logo";
 import {
   hasRole,
   login,
@@ -14,7 +15,6 @@ import { getDeviceInfo } from "@/utils/device";
 import { Href, useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -103,8 +103,7 @@ export default function Login() {
         {/* En-tête avec logo */}
         <View className="h-[220px] items-center justify-end pb-6">
           <MotionView>
-            <Image
-              source={require("@/assets/images/logo_nefama.png")}
+            <Logo
               style={{ width: 110, height: 130 }}
               resizeMode="contain"
             />

@@ -1,3 +1,4 @@
+import { useTheme } from "@/theme/theme";
 import { useDrenas } from "@/context/DrenasContext";
 import { useStudents } from "@/context/StudentsContext";
 import { useOrganisation } from "@/organisation/OrganisationContext";
@@ -197,6 +198,25 @@ export const TONES = {
 } as const;
 export type Tone = keyof typeof TONES;
 
+/** Thème sombre : fond foncé teinté, chiffre et icône clairs (même contraste, à l'envers) */
+export const TONES_DARK: Record<Tone, { fg: string; bg: string; chip: string }> = {
+  blue: { fg: "#8AB4F0", bg: "#1B2B45", chip: "#25395A" },
+  violet: { fg: "#C4B0F7", bg: "#2A2142", chip: "#382C58" },
+  green: { fg: "#7FD6A0", bg: "#16322A", chip: "#1F4337" },
+  orange: { fg: "#F5B66E", bg: "#3A2816", chip: "#4D3520" },
+  teal: { fg: "#6FD3C6", bg: "#133533", chip: "#1C4643" },
+  indigo: { fg: "#A9B2F8", bg: "#202546", chip: "#2C335C" },
+  amber: { fg: "#F2D675", bg: "#342D12", chip: "#463C1A" },
+  pink: { fg: "#F49BC4", bg: "#3A1D2D", chip: "#4D283C" },
+  red: { fg: "#F4A3A3", bg: "#3B1D1D", chip: "#4E2828" },
+};
+
+/** Les couleurs des cadres pour le thème actif */
+export function useTones() {
+  const { scheme } = useTheme();
+  return scheme === "dark" ? TONES_DARK : TONES;
+}
+
 export function Tile({
   start,
   value,
@@ -211,7 +231,8 @@ export function Tile({
   /** Couleur du cadre ; sans elle, cadre blanc */
   tone?: Tone;
 }) {
-  const t = tone ? TONES[tone] : null;
+  const tones = useTones();
+  const t = tone ? tones[tone] : null;
   return (
     <View
       className="flex-1 gap-2 rounded-2xl bg-white p-3.5 shadow-sm"

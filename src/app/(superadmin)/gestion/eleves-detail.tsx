@@ -61,7 +61,7 @@ function FictiveEleveDetail() {
         className="flex-1 bg-page px-5"
         style={{ paddingTop: insets.top + 12 }}
       >
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         {header}
         <View className="mt-10 items-center gap-2 rounded-3xl bg-white py-12">
           <Ionicons name="people-outline" size={28} color="#9AA7B8" />
@@ -81,7 +81,7 @@ function FictiveEleveDetail() {
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       <FixedHeader>
         {header}

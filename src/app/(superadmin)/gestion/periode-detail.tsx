@@ -47,7 +47,7 @@ export default function PeriodeDetail() {
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       <FixedHeader>
         <View className="flex-row items-center gap-3">

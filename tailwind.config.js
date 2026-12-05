@@ -1,4 +1,7 @@
 /** @type {import('tailwindcss').Config} */
+// Couleur en variable « R G B » (définie par le thème clair ou sombre : src/theme/theme.ts)
+const v = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 module.exports = {
   // Sur le web, NativeWind plante au chargement en développement avec le mode "media" par défaut
   darkMode: "class",
@@ -12,13 +15,22 @@ module.exports = {
       colors: {
         primary: "#2B5EA8",
         accent: "#FFE600",
-        ink: "#1B2A41",
-        muted: "#6B7A90",
-        canvas: "#E5EAEB",
-        field: "#F6F8FA",
-        line: "#DDE3EA",
-        page: "#F0F4FA",
-        soft: "#E8F0FB",
+        // Couleurs qui changent avec le thème (clair / sombre)
+        ink: v("ink"),
+        muted: v("muted"),
+        canvas: v("canvas"),
+        field: v("field"),
+        line: v("line"),
+        page: v("page"),
+        soft: v("soft"),
+      },
+      // Fonds « blancs » (cartes, champs) : sombres en thème sombre. text-white reste blanc.
+      backgroundColor: {
+        white: v("surface"),
+      },
+      // Texte bleu : plus clair en thème sombre pour rester lisible. bg-primary ne change pas.
+      textColor: {
+        primary: v("primary-text"),
       },
       fontFamily: {
         inter: ["Inter_400Regular"],

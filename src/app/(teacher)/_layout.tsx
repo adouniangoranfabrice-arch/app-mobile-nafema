@@ -2,6 +2,7 @@ import { GestionProviders } from "@/context/GestionProviders";
 import { Ionicons } from "@expo/vector-icons";
 import { PedagogyProviders } from "@/context/PedagogyProviders";
 import { Tabs } from "expo-router";
+import { useTheme } from "@/theme/theme";
 import { ColorValue } from "react-native";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -17,15 +18,17 @@ const icon =
   );
 
 export default function TeacherLayout() {
+  // Barre d’onglets aux couleurs du thème (clair / sombre)
+  const { colors } = useTheme();
   return (
     <GestionProviders>
       <PedagogyProviders>
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: "#2B5EA8",
-          tabBarInactiveTintColor: "#6B7A90",
-          tabBarActiveBackgroundColor: "#E8F0FB",
+          tabBarActiveTintColor: colors.tabActive,
+          tabBarInactiveTintColor: colors.tabInactive,
+          tabBarActiveBackgroundColor: colors.tabActiveBackground,
           tabBarLabelStyle: { fontFamily: "Inter_600SemiBold", fontSize: 10 },
           tabBarItemStyle: {
             borderRadius: 16,
@@ -34,8 +37,8 @@ export default function TeacherLayout() {
             bottom: 5,
           },
           tabBarStyle: {
-            backgroundColor: "#FFFFFF",
-            borderTopColor: "#E5EAF0",
+            backgroundColor: colors.tabBar,
+            borderTopColor: colors.tabBorder,
             padding: 20,
           },
         }}

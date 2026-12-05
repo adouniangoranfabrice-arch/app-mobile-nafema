@@ -39,7 +39,7 @@ export default function ElevesDeLaClasse() {
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       <ScrollView
         contentContainerStyle={{

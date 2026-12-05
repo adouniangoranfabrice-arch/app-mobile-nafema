@@ -55,7 +55,7 @@ export default function Informations() {
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       <FixedHeader>
         {/* En-tête avec retour */}

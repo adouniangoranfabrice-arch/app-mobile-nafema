@@ -1,4 +1,4 @@
-import { api, clearToken, saveToken } from "@/api/client";
+import { api, clearToken, okMessage, saveToken } from "@/api/client";
 import { DeviceInfo, deviceLabel } from "@/utils/device";
 import axios from "axios";
 
@@ -134,4 +134,22 @@ export function loginErrorMessage(error: unknown): string {
   // Autres refus (champ invalide, compte désactivé…) : l'API explique déjà pourquoi
   if (status < 500 && typeof data?.message === "string") return data.message;
   return "Une erreur est survenue. Veuillez réessayer.";
+}
+
+/* ---------- Sécurité : changer son mot de passe ---------- */
+
+/**
+ * Route et noms de champs du changement de mot de passe.
+ * À CONFIRMER avec le backend : convention Laravel par défaut, en attendant la route réelle.
+ */
+export const PASSWORD_ROUTE = "/password";
+
+/** Change le mot de passe de l'utilisateur connecté et renvoie le message du serveur */
+export async function changePassword(current: string, next: string, confirmation: string) {
+  const { data } = await api.put<{ success?: boolean; message?: string }>(PASSWORD_ROUTE, {
+    current_password: current,
+    password: next,
+    password_confirmation: confirmation,
+  });
+  return okMessage(data, "Mot de passe modifié avec succès."); // success: false → refus du serveur affiché
 }

@@ -1,6 +1,7 @@
 import { GestionProviders } from "@/context/GestionProviders";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { useTheme } from "@/theme/theme";
 import { ColorValue } from "react-native";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -16,14 +17,16 @@ const icon =
   );
 
 export default function AdminLayout() {
+  // Barre d’onglets aux couleurs du thème (clair / sombre)
+  const { colors } = useTheme();
   return (
     <GestionProviders>
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: "#2B5EA8",
-          tabBarInactiveTintColor: "#6B7A90",
-          tabBarActiveBackgroundColor: "#E8F0FB",
+          tabBarActiveTintColor: colors.tabActive,
+          tabBarInactiveTintColor: colors.tabInactive,
+          tabBarActiveBackgroundColor: colors.tabActiveBackground,
           tabBarLabelStyle: { fontFamily: "Inter_600SemiBold", fontSize: 10 },
           tabBarItemStyle: {
             borderRadius: 16,
@@ -32,8 +35,8 @@ export default function AdminLayout() {
             bottom: 5,
           },
           tabBarStyle: {
-            backgroundColor: "#FFFFFF",
-            borderTopColor: "#E5EAF0",
+            backgroundColor: colors.tabBar,
+            borderTopColor: colors.tabBorder,
           },
         }}
       >

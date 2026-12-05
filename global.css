@@ -1,3 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Thème clair par défaut (le thème actif est appliqué à la racine : src/theme/theme.ts) */
+:root {
+  --c-page: 240 244 250;
+  --c-surface: 255 255 255;
+  --c-ink: 27 42 65;
+  --c-muted: 107 122 144;
+  --c-line: 221 227 234;
+  --c-soft: 232 240 251;
+  --c-field: 246 248 250;
+  --c-canvas: 229 234 235;
+  --c-primary-text: 43 94 168;
+}

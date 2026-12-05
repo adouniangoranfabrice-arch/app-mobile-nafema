@@ -12,7 +12,10 @@ import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useCallback, useState } from "react";
+import { loadThemePref, PAGE_BACKGROUND, THEME_VARS } from "@/theme/theme";
+import { colorScheme as nativeWindScheme, useColorScheme } from "nativewind";
+import { useCallback, useEffect, useState } from "react";
+import { View } from "react-native";
 import "../../global.css";
 
 SplashScreen.preventAutoHideAsync();
@@ -25,6 +28,13 @@ export default function RootLayout() {
   });
   const [splashDone, setSplashDone] = useState(false);
 
+  // Thème choisi dans Paramètres → Apparence (clair, sombre ou système), appliqué dès le lancement
+  const { colorScheme } = useColorScheme();
+  const scheme = colorScheme === "dark" ? "dark" : "light";
+  useEffect(() => {
+    loadThemePref().then((pref) => nativeWindScheme.set(pref));
+  }, []);
+
   const hideNativeSplash = useCallback(() => {
     SplashScreen.hideAsync();
   }, []);
@@ -34,17 +44,23 @@ export default function RootLayout() {
 
   // Les écrans ne sont montés qu'après le logo, sinon leur animation se jouerait derrière lui
   if (!splashDone)
-    return <AnimatedSplash onReady={hideNativeSplash} onDone={finishSplash} />;
+    return (
+      // Couleurs du thème aussi pendant le logo d’ouverture
+      <View style={[{ flex: 1 }, THEME_VARS[scheme]]}>
+        <AnimatedSplash onReady={hideNativeSplash} onDone={finishSplash} />
+      </View>
+    );
 
+  // Les couleurs du thème sont posées ici : tous les écrans en héritent
   return (
-    <>
+    <View style={[{ flex: 1 }, THEME_VARS[scheme]]}>
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "#E5EAEB" },
+          contentStyle: { backgroundColor: PAGE_BACKGROUND[scheme] },
         }}
       />
       <ToastHost />
-    </>
+    </View>
   );
 }

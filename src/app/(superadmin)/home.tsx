@@ -1,4 +1,6 @@
-import { Card, Fill, Split, Tile, Tone, TONES } from "@/components/PlatformStats";
+import Logo from "@/components/ui/Logo";
+import { Card, Fill, Split, Tile, Tone, useTones } from "@/components/PlatformStats";
+import { useTheme } from "@/theme/theme";
 import { MotionView, PressScale, Reveal } from "@/components/ui/MotionView";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { fcfa } from "@/data/finances";
@@ -15,7 +17,6 @@ import { Href, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode, useEffect } from "react";
 import {
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -61,6 +62,9 @@ const gestion = (screen: string) => `/(superadmin)/gestion/${screen}` as Href;
 export default function PlatformHome() {
   const signOut = useLogout();
   const go = useGo();
+  // Couleurs du thème actif (clair / sombre) pour les icônes, les cadres et l'encart « À traiter »
+  const { colors } = useTheme();
+  const TONES = useTones();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { revealed, scrollProps, track } = useReveal();
@@ -189,7 +193,7 @@ export default function PlatformHome() {
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       {/* En-tête */}
       <View className=" items-center bg-white py-8">
@@ -197,8 +201,7 @@ export default function PlatformHome() {
           <View className="flex-row gap-40 top-5 px-5 py-2">
             <View className="flex-row  gap-4">
               <View className="h-12 w-12 items-center justify-center rounded-xl bg-canvas">
-                <Image
-                  source={require("@/assets/images/logo_nefama.png")}
+                <Logo
                   style={{ width: 36, height: 36 }}
                   resizeMode="contain"
                 />
@@ -218,7 +221,7 @@ export default function PlatformHome() {
                 <Ionicons
                   name="notifications-outline"
                   size={20}
-                  color="#2B5EA8"
+                  color={colors.icon}
                 />
                 <View className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent" />
               </PressScale>
@@ -237,7 +240,7 @@ export default function PlatformHome() {
           <RefreshControl
             refreshing={status === "refreshing"}
             onRefresh={reload}
-            tintColor="#2B5EA8"
+            tintColor={colors.icon}
           />
         }
         {...scrollProps}
@@ -268,7 +271,7 @@ export default function PlatformHome() {
                 ) : loading ? (
                   <Skeleton width={56} height={56} radius={28} />
                 ) : (
-                  <Ionicons name="person-outline" size={22} color="#2B5EA8" />
+                  <Ionicons name="person-outline" size={22} color={colors.icon} />
                 )}
               </PressScale>
             </View>
@@ -478,7 +481,7 @@ export default function PlatformHome() {
                           start={revealed("stats")}
                           delay={i * 80}
                           width={(c.count / maxByCycle) * 100}
-                          color="#2B5EA8"
+                          color={colors.icon}
                         />
                       </View>
                     </View>
@@ -539,7 +542,7 @@ export default function PlatformHome() {
                 action="Centre de contrôle"
                 onPress={() => go(gestion("index"))}
               />
-              <View className="gap-4 rounded-3xl bg-[#FFF6BF] p-4">
+              <View className="gap-4 rounded-3xl p-4" style={{ backgroundColor: colors.noticeBg }}>
                 {loading ? (
                   <View className="gap-3">
                     <Skeleton width="80%" height={14} />
@@ -559,24 +562,27 @@ export default function PlatformHome() {
                     start={revealed("requests")}
                     delay={(i + 1) * STEP_MS}
                   >
-                    {i > 0 && <View className="mb-4 h-px bg-[#E6DC8F]" />}
+                    {i > 0 && <View className="mb-4 h-px" style={{ backgroundColor: colors.noticeLine }} />}
                     <Pressable
                       onPress={r.onPress}
                       accessibilityRole="button"
                       className="flex-row items-center gap-3 active:opacity-70"
                     >
-                      <View className="h-11 w-11 items-center justify-center rounded-xl bg-white">
-                        <Ionicons name={r.icon} size={20} color="#2B5EA8" />
+                      <View
+                        className="h-11 w-11 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: colors.noticeIconBox }}
+                      >
+                        <Ionicons name={r.icon} size={20} color={colors.icon} />
                       </View>
                       <View className="flex-1">
                         <Text className="font-inter-semibold text-[15px] text-ink">
                           {r.count} {r.label}
                         </Text>
-                        <Text className="font-inter text-xs text-[#7A5F00]">
+                        <Text className="font-inter text-xs" style={{ color: colors.noticeText }}>
                           {r.detail}
                         </Text>
                       </View>
-                      <Ionicons name="chevron-forward" size={18} color="#7A5F00" />
+                      <Ionicons name="chevron-forward" size={18} color={colors.noticeText} />
                     </Pressable>
                   </Reveal>
                 ))}
@@ -621,7 +627,7 @@ export default function PlatformHome() {
                         <Ionicons
                           name="business-outline"
                           size={20}
-                          color="#2B5EA8"
+                          color={colors.icon}
                         />
                       </View>
                       <View className="flex-1">
@@ -703,7 +709,7 @@ export default function PlatformHome() {
               delay={0}
               label="Établissements"
               icon={
-                <Ionicons name="business-outline" size={22} color="#2B5EA8" />
+                <Ionicons name="business-outline" size={22} color={colors.icon} />
               }
               onPress={() => go("/(superadmin)/ecoles" as Href)}
             />
@@ -715,7 +721,7 @@ export default function PlatformHome() {
                 <MaterialCommunityIcons
                   name="account-cog-outline"
                   size={22}
-                  color="#2B5EA8"
+                  color={colors.icon}
                 />
               }
               onPress={() => go(gestion("utilisateurs"))}
@@ -725,7 +731,7 @@ export default function PlatformHome() {
               delay={2 * STEP_MS}
               label="Classes"
               icon={
-                <Ionicons name="school-outline" size={22} color="#2B5EA8" />
+                <Ionicons name="school-outline" size={22} color={colors.icon} />
               }
               onPress={() => go(gestion("classes"))}
             />
@@ -745,17 +751,15 @@ export default function PlatformHome() {
 
 /** Statut d'un établissement : celui de la base d'abord, sinon d'après son année scolaire */
 function SchoolBadge({ status, active }: { status: string; active: boolean }) {
-  const [label, bg, fg] =
-    status === "pending"
-      ? ["En attente", "bg-[#FFF1A8]", "text-[#7A5F00]"]
-      : status === "suspended"
-        ? ["Suspendu", "bg-red-100", "text-red-700"]
-        : active
-          ? ["Actif", "bg-green-100", "text-green-700"]
-          : ["Sans année", "bg-[#FFF1A8]", "text-[#7A5F00]"];
+  const tones = useTones();
+  const tone: Tone = status === "suspended" ? "red" : status !== "pending" && active ? "green" : "amber";
+  const label =
+    status === "pending" ? "En attente" : status === "suspended" ? "Suspendu" : active ? "Actif" : "Sans année";
   return (
-    <View className={`rounded-full px-3 py-1 ${bg}`}>
-      <Text className={`font-inter-semibold text-xs ${fg}`}>{label}</Text>
+    <View className="rounded-full px-3 py-1" style={{ backgroundColor: tones[tone].chip }}>
+      <Text className="font-inter-semibold text-xs" style={{ color: tones[tone].fg }}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -836,7 +840,7 @@ function StatCard({
   fictif?: boolean;
   onPress?: () => void;
 }) {
-  const t = TONES[tone];
+  const t = useTones()[tone];
   return (
     <Reveal start={start} delay={delay} style={{ flex: 1 }}>
       <Pressable

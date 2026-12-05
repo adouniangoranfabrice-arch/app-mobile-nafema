@@ -127,7 +127,7 @@ export default function Cycles() {
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       {/* En-tête, recherche et ajout fixes : la liste défile en dessous */}
       <View

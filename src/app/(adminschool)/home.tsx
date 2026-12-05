@@ -1,3 +1,4 @@
+import Logo from "@/components/ui/Logo";
 import { Card, Fill, Meter, Split, Tile } from "@/components/PlatformStats";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { fcfa } from "@/data/finances";
@@ -12,7 +13,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode } from "react";
-import { Image, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -125,15 +126,14 @@ export default function AdminHome() {
 
   return (
     <View className="flex-1 bg-page">
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       {/* En-tête */}
       <View className=" items-center bg-white py-8">
         <View className="flex-row gap-40 top-5 px-5 py-2">
           <View className="flex-row  gap-4">
             <View className="h-12 w-12 items-center justify-center rounded-xl bg-canvas">
-              <Image
-                source={require("@/assets/images/logo_nefama.png")}
+              <Logo
                 style={{ width: 36, height: 36 }}
                 resizeMode="contain"
               />

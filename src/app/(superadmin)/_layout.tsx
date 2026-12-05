@@ -5,6 +5,7 @@ import { StudentsProvider } from "@/context/StudentsContext";
 import { OrganisationProvider } from "@/organisation/OrganisationContext";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { useTheme } from "@/theme/theme";
 import { ColorValue } from "react-native";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -20,6 +21,8 @@ const icon =
   );
 
 export default function PlatformLayout() {
+  // Barre d’onglets aux couleurs du thème (clair / sombre)
+  const { colors } = useTheme();
   return (
     <AcademicProvider>
       <StudentsProvider>
@@ -29,9 +32,9 @@ export default function PlatformLayout() {
             <Tabs
               screenOptions={{
                 headerShown: false,
-                tabBarActiveTintColor: "#2B5EA8",
-                tabBarInactiveTintColor: "#6B7A90",
-                tabBarActiveBackgroundColor: "#E8F0FB",
+                tabBarActiveTintColor: colors.tabActive,
+                tabBarInactiveTintColor: colors.tabInactive,
+                tabBarActiveBackgroundColor: colors.tabActiveBackground,
                 tabBarLabelStyle: {
                   fontFamily: "Inter_600SemiBold",
                   fontSize: 10,
@@ -43,8 +46,8 @@ export default function PlatformLayout() {
                   bottom: 5,
                 },
                 tabBarStyle: {
-                  backgroundColor: "#FFFFFF",
-                  borderTopColor: "#E5EAF0",
+                  backgroundColor: colors.tabBar,
+                  borderTopColor: colors.tabBorder,
                 },
               }}
             >

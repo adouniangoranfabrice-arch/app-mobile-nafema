@@ -1,5 +1,6 @@
+import Logo from "@/components/ui/Logo";
 import { useEffect } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -46,8 +47,7 @@ export default function AnimatedSplash({ onReady, onDone }: Props) {
   return (
     <View className="flex-1 items-center justify-center bg-canvas">
       <Animated.View style={logoStyle} onLayout={onReady}>
-        <Image
-          source={require("@/assets/images/logo_nefama.png")}
+        <Logo
           style={{ width: 200, height: 200 }}
           resizeMode="contain"
         />

@@ -13,7 +13,7 @@ export default function SuiviModules() {
       className="flex-1 bg-page px-5"
       style={{ paddingTop: insets.top + 12 }}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       <View className="flex-row items-center gap-3">
         <Pressable
