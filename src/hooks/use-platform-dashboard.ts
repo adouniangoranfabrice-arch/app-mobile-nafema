@@ -16,15 +16,6 @@ import { normalize } from "@/utils/text";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/* ---------- Données encore fictives : pas d'API pour l'instant ---------- */
-
-export const FICTIF_PLATEFORME = {
-  /** Élèves si GET /eleves ne répond pas */
-  students: 8420,
-  /** Connexions par jour (le dernier jour est aujourd'hui) */
-  week: [336, 497, 242, 188, 578, 685, 754],
-};
-
 /* ---------- Types ---------- */
 
 export type Etablissement = {

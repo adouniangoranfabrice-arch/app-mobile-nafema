@@ -6,16 +6,13 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { fcfa } from "@/data/finances";
 import { useGo } from "@/hooks/use-go";
 import { useLogout } from "@/hooks/use-logout";
-import {
-  FICTIF_PLATEFORME,
-  usePlatformDashboard,
-} from "@/hooks/use-platform-dashboard";
+import { usePlatformDashboard } from "@/hooks/use-platform-dashboard";
 import { useReveal } from "@/hooks/use-reveal";
 import { initials, normalize } from "@/utils/text";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ReactNode, useEffect } from "react";
+import { ReactNode } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -23,12 +20,6 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -39,8 +30,6 @@ const SCHOOL_TYPES: Record<string, string> = {
   PUBLIC: "Public",
 };
 
-const DAYS = ["D", "L", "M", "M", "J", "V", "S"];
-const CHART_HEIGHT = 96;
 // Décalage entre deux éléments qui apparaissent l'un après l'autre
 const STEP_MS = 60;
 
@@ -57,7 +46,7 @@ const gestion = (screen: string) => `/(superadmin)/gestion/${screen}` as Href;
 /**
  * Accueil du super admin. Vraies données : services API, établissements (reconstitués à partir des
  * utilisateurs, années, classes, salles), utilisateurs, élèves, DRENA, IEPP, classes, salles, niveaux,
- * cycles, séries, frais, inscriptions. Encore fictives (marquées « Fictif ») : connexions de la semaine.
+ * cycles, séries, frais, inscriptions. Aucune donnée fictive.
  */
 export default function PlatformHome() {
   const signOut = useLogout();
@@ -93,9 +82,8 @@ export default function PlatformHome() {
 
   const eleves = data?.eleves ?? null;
   const inscriptions = data?.inscriptions ?? null;
-  // Sans liste d'élèves, les inscriptions donnent le nombre d'élèves ; sinon chiffre de démonstration
-  const students = eleves?.length ?? inscriptions?.length ?? FICTIF_PLATEFORME.students;
-  const studentsFictif = !eleves && !inscriptions;
+  // Sans liste d'élèves, les inscriptions donnent le nombre d'élèves ; sinon « — »
+  const students = eleves?.length ?? inscriptions?.length ?? null;
   const isStatus = (i: { statut: string }, re: RegExp) => re.test(normalize(i.statut));
   const preinscrits = inscriptions?.filter((i) => isStatus(i, /preinscri/)).length ?? 0;
   const inscrits = inscriptions?.filter((i) => isStatus(i, /^inscri/)).length ?? 0;
@@ -108,14 +96,6 @@ export default function PlatformHome() {
   const noYearSchools = etabs.length - activeSchools;
   const girls = eleves?.filter((e) => e.gender === "F").length ?? 0;
   const boys = eleves?.filter((e) => e.gender === "M").length ?? 0;
-
-  const services = data?.services ?? { ok: 0, total: 0, down: [] };
-  const allUp = services.total > 0 && services.ok === services.total;
-  const checkedAt =
-    data?.checkedAt.toLocaleTimeString("fr-FR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }) ?? "";
 
   // À traiter : vraies données ; seules les lignes non nulles sont affichées
   const requests: {
@@ -167,15 +147,6 @@ export default function PlatformHome() {
       onPress: () => go("/(superadmin)/ecoles" as Href),
     },
   ].filter((r) => r.count > 0);
-
-  // Connexions fictives : le dernier jour est aujourd'hui
-  const week = FICTIF_PLATEFORME.week;
-  const weekTotal = week.reduce((s, x) => s + x, 0);
-  const maxValue = Math.max(...week);
-  const todayIndex = new Date().getDay();
-  const weekDays = week.map(
-    (_, i) => DAYS[(todayIndex - (week.length - 1 - i) + 70) % 7],
-  );
 
   const maxByCycle = Math.max(
     1,
@@ -322,7 +293,7 @@ export default function PlatformHome() {
               <StatCard
                 start={revealed("cards")}
                 delay={4 * STEP_MS}
-                value={v(fmt(students))}
+                value={v(students === null ? "—" : fmt(students))}
                 icon={
                   <Ionicons name="school-outline" size={20} color={TONES.green.fg} />
                 }
@@ -337,7 +308,6 @@ export default function PlatformHome() {
                       ? `D'après ${fmt(inscriptions.length)} inscription${plural(inscriptions.length)}`
                       : "Liste des élèves indisponible"
                 }
-                fictif={!loading && studentsFictif}
               />
               <StatCard
                 start={revealed("cards")}
@@ -534,7 +504,7 @@ export default function PlatformHome() {
             </View>
           </Reveal>
 
-          {/* Demandes à traiter : fictives */}
+          {/* À traiter : vraies données */}
           <Reveal {...section("requests")}>
             <View className="gap-3">
               <SectionHeader
@@ -659,49 +629,6 @@ export default function PlatformHome() {
             </View>
           </Reveal>
 
-          {/* Activité de la plateforme : fictive (pas encore d'API de connexions) */}
-          <Reveal {...section("activity")}>
-            <View className="gap-3">
-              <SectionHeader
-                title="Activité de la plateforme"
-                action="Fictif"
-              />
-              <View className="rounded-3xl bg-white p-4 shadow-sm">
-                <Text className="font-inter-bold text-[28px] leading-9 text-ink">
-                  {fmt(weekTotal)}
-                </Text>
-                <Text className="font-inter text-[13px] text-muted">
-                  Connexions cette semaine (fictif)
-                </Text>
-
-                <View
-                  className="mt-5 flex-row items-end gap-2.5"
-                  style={{ height: CHART_HEIGHT }}
-                >
-                  {week.map((value, i) => (
-                    <Column
-                      key={i}
-                      start={revealed("activity")}
-                      delay={i * STEP_MS}
-                      height={Math.max(8, (value / maxValue) * CHART_HEIGHT)}
-                      color={i === week.length - 1 ? "#FFE600" : "#2B5EA8"}
-                    />
-                  ))}
-                </View>
-                <View className="mt-2 flex-row gap-2.5">
-                  {weekDays.map((d, i) => (
-                    <Text
-                      key={i}
-                      className="flex-1 text-center font-inter text-[11px] text-muted"
-                    >
-                      {d}
-                    </Text>
-                  ))}
-                </View>
-              </View>
-            </View>
-          </Reveal>
-
           {/* Actions rapides */}
           <View className="flex-row gap-3" {...track("actions")}>
             <QuickAction
@@ -737,10 +664,6 @@ export default function PlatformHome() {
             />
           </View>
 
-          <Text className="text-center font-inter text-[11px] text-muted">
-            « Fictif » : chiffre de démonstration, en attendant l&apos;API
-            correspondante.
-          </Text>
         </View>
       </ScrollView>
     </View>
@@ -764,36 +687,6 @@ function SchoolBadge({ status, active }: { status: string; active: boolean }) {
   );
 }
 
-/** Une colonne de l'histogramme, qui monte depuis la base quand la section est visible */
-function Column({
-  start,
-  delay,
-  height,
-  color,
-}: {
-  start: boolean;
-  delay: number;
-  height: number;
-  color: string;
-}) {
-  const current = useSharedValue(0);
-
-  useEffect(() => {
-    if (start)
-      current.value = withDelay(delay, withTiming(height, { duration: 500 }));
-  }, [start, delay, height, current]);
-
-  const columnStyle = useAnimatedStyle(() => ({ height: current.value }));
-
-  return (
-    <Animated.View
-      style={[
-        { flex: 1, borderRadius: 6, backgroundColor: color },
-        columnStyle,
-      ]}
-    />
-  );
-}
 
 function SectionHeader({
   title,
@@ -825,7 +718,6 @@ function StatCard({
   icon,
   label,
   sub,
-  fictif,
   onPress,
   tone,
 }: {
@@ -837,7 +729,6 @@ function StatCard({
   icon: ReactNode;
   label: string;
   sub: string;
-  fictif?: boolean;
   onPress?: () => void;
 }) {
   const t = useTones()[tone];
@@ -871,13 +762,6 @@ function StatCard({
           <Text className="font-inter-semibold text-[14px] text-ink">
             {label}
           </Text>
-          {fictif && (
-            <View className="rounded-full bg-white px-1.5 py-0.5">
-              <Text className="font-inter-semibold text-[10px] text-muted">
-                Fictif
-              </Text>
-            </View>
-          )}
         </View>
         <Text
           numberOfLines={2}

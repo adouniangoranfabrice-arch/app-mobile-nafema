@@ -3,27 +3,16 @@ import { getMe, User } from "@/api/auth";
 import { Classe, getClasses } from "@/api/classes";
 import { Eleve, getAllEleves } from "@/api/eleves";
 import { Frais, getFrais } from "@/api/frais";
-import { getInscriptions, Inscription, INSCRIPTIONS_FICTIVES } from "@/api/inscriptions";
+import { getInscriptions, Inscription } from "@/api/inscriptions";
 import { getNiveaux, Niveau } from "@/api/niveaux";
 import { getPeriodes, Periode } from "@/api/periodes";
+import { getPersonnels, Personnel } from "@/api/personnels";
 import { getSalles, Salle } from "@/api/salles";
 import { getSeries } from "@/api/series";
-import { CREANCES, enRetard, reste } from "@/data/finances";
 import { ofSchool } from "@/utils/school";
 import { normalize } from "@/utils/text";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-/* ---------- Données encore fictives : pas d'API pour l'instant ---------- */
-
-export const FICTIF = {
-  teachers: 32,
-  pendingInvites: 2,
-  absencesToday: 19,
-  justificatifs: 3,
-  /** Élèves si GET /eleves ne répond pas */
-  students: 486,
-};
 
 /* ---------- Calculs ---------- */
 
@@ -82,15 +71,17 @@ export type Dashboard = {
   sallesCapacity: number;
   niveaux: number;
   series: number | null;
-  /** null : GET /eleves indisponible, on affiche le chiffre fictif */
+  /** null : GET /eleves indisponible */
   eleves: Eleve[] | null;
   frais: Frais[];
   fraisTotal: number;
   inscriptions: Inscription[];
+  /** Préinscriptions à valider */
   inscriptionsEnAttente: number;
-  inscriptionsFictives: boolean;
-  /** Créances encore fictives */
-  recouvrement: { attendu: number; paye: number; enRetard: number };
+  /** Inscrits de l'année sans classe */
+  inscriptionsSansClasse: number;
+  /** null : GET /personnels indisponible */
+  personnels: Personnel[] | null;
 };
 
 /* ---------- Hook ---------- */
@@ -105,7 +96,7 @@ export function useSchoolDashboard() {
   const load = useCallback(async (next: "loading" | "refreshing" | "silent") => {
     const request = ++lastRequest.current;
     if (next !== "silent") setStatus(next); // silent : mise à jour sans indicateur
-    const [me, annees, periodes, classes, salles, niveaux, series, eleves, frais, inscriptions] =
+    const [me, annees, periodes, classes, salles, niveaux, series, eleves, frais, inscriptions, personnels] =
       await Promise.allSettled([
         getMe(),
         getAllAnnees(),
@@ -117,6 +108,7 @@ export function useSchoolDashboard() {
         getAllEleves(),
         getFrais(),
         getInscriptions(),
+        getPersonnels(),
       ]);
     if (request !== lastRequest.current) return; // une requête plus récente a pris le relais
 
@@ -173,10 +165,6 @@ export function useSchoolDashboard() {
         a.name.localeCompare(b.name),
     );
 
-    const creances = school
-      ? CREANCES.filter((c) => normalize(c.school) === normalize(school.name))
-      : [];
-    const creanceList = creances.length > 0 ? creances : CREANCES;
 
     setData({
       user,
@@ -195,13 +183,10 @@ export function useSchoolDashboard() {
       frais: myFrais,
       fraisTotal: myFrais.reduce((s, f) => s + f.montant_frais, 0),
       inscriptions: inscriptionList,
-      inscriptionsEnAttente: inscriptionList.filter((i) => i.statut === "EN_ATTENTE").length,
-      inscriptionsFictives: INSCRIPTIONS_FICTIVES,
-      recouvrement: {
-        attendu: creanceList.reduce((s, c) => s + c.montant, 0),
-        paye: creanceList.reduce((s, c) => s + c.paye, 0),
-        enRetard: creanceList.filter((c) => enRetard(c) && reste(c) > 0).length,
-      },
+      // « preinscrit » (API) ou « EN_ATTENTE » : pas encore validée
+      inscriptionsEnAttente: inscriptionList.filter((i) => /preinscri|attente/.test(normalize(i.statut))).length,
+      inscriptionsSansClasse: inscriptionList.filter((i) => !i.classe_name).length,
+      personnels: personnels.status === "fulfilled" ? ofSchool(personnels.value, school) : null,
     });
     setStatus("idle");
   }, []);

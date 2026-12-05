@@ -5,10 +5,10 @@ import { fcfa } from "@/data/finances";
 import { useGo } from "@/hooks/use-go";
 import { useLogout } from "@/hooks/use-logout";
 import { useReveal } from "@/hooks/use-reveal";
-import { FICTIF, useSchoolDashboard } from "@/hooks/use-school-dashboard";
+import { useSchoolDashboard } from "@/hooks/use-school-dashboard";
 import { fromISO } from "@/organisation/helpers";
 import { formatDate } from "@/utils/dates";
-import { initials } from "@/utils/text";
+import { initials, normalize } from "@/utils/text";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -35,9 +35,8 @@ const gestion = (screen: string) => `/(adminschool)/gestion/${screen}` as Href;
 /* ---------- Écran ---------- */
 
 /**
- * Accueil de l'admin école. Vraies données : établissement, année et période en cours, classes,
- * salles, niveaux, séries, élèves, frais. Encore fictives (marquées « Fictif ») : enseignants,
- * présence, invitations, justificatifs, recouvrement ; inscriptions tant que leur mode fictif est actif.
+ * Accueil de l'admin école, entièrement sur les données de la base : établissement, année et période
+ * en cours, classes, salles, niveaux, séries, élèves, personnels, inscriptions, frais.
  */
 export default function AdminHome() {
   const signOut = useLogout();
@@ -55,13 +54,21 @@ export default function AdminHome() {
       ? "Établissement indisponible"
       : "Chargement…";
 
-  // Élèves : la vraie liste si GET /eleves répond, sinon le chiffre fictif
+  // Élèves : la liste de GET /eleves (« — » si elle ne répond pas)
   const eleves = data?.eleves ?? null;
   const studentsReal = eleves !== null;
-  const totalStudents = eleves?.length ?? FICTIF.students;
+  const totalStudents = eleves?.length ?? 0;
   const girls = eleves?.filter((e) => e.gender === "F").length ?? 0;
   const boys = eleves?.filter((e) => e.gender === "M").length ?? 0;
-  const presence = percent(totalStudents - FICTIF.absencesToday, totalStudents);
+
+  // Enseignants : les personnels dont la profession est « Enseignant »
+  const personnels = data?.personnels ?? null;
+  const teachers = personnels?.filter((p) => normalize(p.profession).startsWith("enseignant")).length ?? 0;
+
+  // Inscriptions de l'année
+  const inscriptions = data?.inscriptions ?? [];
+  const enAttente = data?.inscriptionsEnAttente ?? 0;
+  const sansClasse = data?.inscriptionsSansClasse ?? 0;
 
   const classes = data?.classes ?? [];
   const groups = data?.groups ?? [];
@@ -84,38 +91,26 @@ export default function AdminHome() {
       : "Aucune année scolaire active";
   const yearOpen = !!data?.year && !(data.year.is_closed === 1);
 
-  const requests: { id: string; count: number; label: string; detail: string; icon: IconName; fictif: boolean; to: Href }[] = [
+  // À traiter : vraies données de l'année
+  const requests: { id: string; count: number; label: string; detail: string; icon: IconName; to: Href }[] = [
     {
       id: "inscriptions",
-      count: data?.inscriptionsEnAttente ?? 0,
-      label: `inscription${plural(data?.inscriptionsEnAttente ?? 0)} en attente`,
-      detail: "À valider par l'administration",
+      count: enAttente,
+      label: `préinscription${plural(enAttente)} à valider`,
+      detail: "Inscriptions non encore validées",
       icon: "person-add-outline",
-      fictif: data?.inscriptionsFictives ?? true,
       to: gestion("inscriptions"),
     },
     {
-      id: "invitations",
-      count: FICTIF.pendingInvites,
-      label: `invitation${plural(FICTIF.pendingInvites)} d'enseignant${plural(FICTIF.pendingInvites)}`,
-      detail: "En attente d'acceptation",
-      icon: "mail-outline",
-      fictif: true,
-      to: gestion("index"),
-    },
-    {
-      id: "justificatifs",
-      count: FICTIF.justificatifs,
-      label: `justificatif${plural(FICTIF.justificatifs)} d'absence`,
-      detail: "Transmis par les parents",
-      icon: "document-text-outline",
-      fictif: true,
-      to: gestion("index"),
+      id: "sans-classe",
+      count: sansClasse,
+      label: `inscrit${plural(sansClasse)} sans classe`,
+      detail: "Élèves à affecter à une classe",
+      icon: "people-outline",
+      to: gestion("inscriptions"),
     },
   ];
   const totalRequests = requests.reduce((s, r) => s + r.count, 0);
-
-  const rec = data?.recouvrement ?? { attendu: 0, paye: 0, enRetard: 0 };
 
   const today = new Date()
     .toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
@@ -239,7 +234,7 @@ export default function AdminHome() {
           <View className="gap-3">
             <View className="flex-row gap-3">
               <StatCard
-                value={v(String(totalStudents))}
+                value={v(studentsReal ? String(totalStudents) : "—")}
                 icon={<Ionicons name="school-outline" size={20} color="#6B7A90" />}
                 label="Élèves"
                 sub={
@@ -249,14 +244,17 @@ export default function AdminHome() {
                       : `${data?.capacity ?? 0} places en classe`
                     : "Liste des élèves indisponible"
                 }
-                fictif={!loading && !studentsReal}
               />
               <StatCard
-                value={v(String(FICTIF.teachers))}
+                value={v(personnels ? String(teachers) : "—")}
                 icon={<Ionicons name="easel-outline" size={20} color="#6B7A90" />}
                 label="Enseignants"
-                sub={`${FICTIF.pendingInvites} invitations en attente`}
-                fictif
+                sub={
+                  personnels
+                    ? `${personnels.length} personnel${plural(personnels.length)} au total`
+                    : "Liste des personnels indisponible"
+                }
+                onPress={() => go(gestion("personnels"))}
               />
             </View>
             <View className="flex-row gap-3">
@@ -268,11 +266,11 @@ export default function AdminHome() {
                 onPress={() => go("/(adminschool)/classes" as Href)}
               />
               <StatCard
-                value={v(`${presence} %`)}
+                value={v(String(inscriptions.length))}
                 icon={<MaterialCommunityIcons name="account-check-outline" size={20} color="#6B7A90" />}
-                label="Présence du jour"
-                sub={`${FICTIF.absencesToday} absences signalées`}
-                fictif
+                label="Inscriptions"
+                sub={`${enAttente} préinscription${plural(enAttente)} à valider`}
+                onPress={() => go(gestion("inscriptions"))}
               />
             </View>
           </View>
@@ -301,11 +299,10 @@ export default function AdminHome() {
                     </View>
                     <View className="flex-1">
                       <Text className="font-inter-semibold text-[15px] text-ink">
-                        {loading && r.id === "inscriptions" ? "…" : r.count} {r.label}
+                        {loading ? "…" : r.count} {r.label}
                       </Text>
                       <Text className="font-inter text-xs text-[#7A5F00]">
                         {r.detail}
-                        {r.fictif ? " · fictif" : ""}
                       </Text>
                     </View>
                   </View>
@@ -333,7 +330,7 @@ export default function AdminHome() {
             <Card title="Capacité d'accueil">
               <Meter
                 start={revealed("org") && !loading}
-                label={studentsReal ? "Places occupées dans les classes" : "Places occupées (élèves fictifs)"}
+                label="Places occupées dans les classes"
                 part={totalStudents}
                 total={Math.max(data?.capacity ?? 0, 1)}
               />
@@ -354,7 +351,7 @@ export default function AdminHome() {
             )}
           </View>
 
-          {/* Finances : frais réels, recouvrement fictif */}
+          {/* Finances : frais de la base */}
           <View className="gap-3" {...track("fin")}>
             <SectionHeader title="Finances" action="Voir les frais" onPress={() => go(gestion("frais"))} />
             <View className="flex-row gap-3">
@@ -365,14 +362,6 @@ export default function AdminHome() {
                 sub={data?.year ? `Année ${data.year.name}` : "Toutes années"}
                 onPress={() => go(gestion("frais"))}
               />
-              <StatCard
-                value={v(`${percent(rec.paye, rec.attendu)} %`)}
-                icon={<Ionicons name="trending-up-outline" size={20} color="#6B7A90" />}
-                label="Recouvrement"
-                sub={`${rec.enRetard} créance${plural(rec.enRetard)} en retard`}
-                fictif
-                onPress={() => go(gestion("creances"))}
-              />
             </View>
             <Card title="Montant des frais de l'année">
               {loading ? (
@@ -380,13 +369,6 @@ export default function AdminHome() {
               ) : (
                 <Text className="font-inter-bold text-[22px] text-primary">{fcfa(data?.fraisTotal ?? 0)}</Text>
               )}
-              <Meter
-                start={revealed("fin") && !loading}
-                delay={120}
-                label="Encaissé sur les créances (fictif)"
-                part={rec.paye}
-                total={Math.max(rec.attendu, 1)}
-              />
             </Card>
           </View>
 
@@ -431,9 +413,6 @@ export default function AdminHome() {
             </View>
           </View>
 
-          <Text className="text-center font-inter text-[11px] text-muted">
-            « Fictif » : chiffre de démonstration, en attendant l'API correspondante.
-          </Text>
         </View>
       </ScrollView>
     </View>
@@ -458,7 +437,6 @@ function StatCard({
   icon,
   label,
   sub,
-  fictif,
   onPress,
 }: {
   /** null : en chargement */
@@ -466,7 +444,6 @@ function StatCard({
   icon: ReactNode;
   label: string;
   sub: string;
-  fictif?: boolean;
   onPress?: () => void;
 }) {
   return (
@@ -485,11 +462,6 @@ function StatCard({
       </View>
       <View className="mt-3 flex-row items-center gap-1.5">
         <Text className="font-inter-semibold text-[14px] text-ink">{label}</Text>
-        {fictif && (
-          <View className="rounded-full bg-soft px-1.5 py-0.5">
-            <Text className="font-inter-semibold text-[10px] text-muted">Fictif</Text>
-          </View>
-        )}
       </View>
       <Text numberOfLines={2} className="mt-0.5 font-inter text-xs text-muted">
         {value === null ? " " : sub}

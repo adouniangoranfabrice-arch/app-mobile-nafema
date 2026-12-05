@@ -21,7 +21,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const val = (v?: string) => (v && v.trim() ? v : "—");
 
-/** Fiche élève : élève de la base (public_key), sinon élève fictif de l’espace enseignant (id) */
+/** Fiche élève : élève de la base (public_key), sinon élève de l’espace enseignant (id) */
 export default function EleveDetail() {
   const { public_key, name } = useLocalSearchParams<{ public_key?: string; name?: string }>();
   if (public_key) return <EleveApiDetail publicKey={public_key} name={name} />;

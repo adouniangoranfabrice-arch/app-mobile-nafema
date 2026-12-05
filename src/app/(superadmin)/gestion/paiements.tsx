@@ -3,7 +3,7 @@ import { fcfa, PAIEMENTS } from "@/data/finances";
 import { useGestion } from "@/hooks/use-gestion";
 import { formatDate } from "@/utils/dates";
 
-/** Paiements reçus, du plus récent au plus ancien (données fictives) */
+/** Paiements reçus, du plus récent au plus ancien */
 export default function PaiementsScreen() {
   const { school } = useGestion();
   const paiements = PAIEMENTS.filter((p) => !school || p.school === school);

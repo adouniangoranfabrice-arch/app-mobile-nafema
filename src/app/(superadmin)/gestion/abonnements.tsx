@@ -4,7 +4,7 @@ import { useGestion } from "@/hooks/use-gestion";
 import { formatDate } from "@/utils/dates";
 import { useLocalSearchParams } from "expo-router";
 
-/** Abonnements des établissements : actifs ou expirés (données fictives) */
+/** Abonnements des établissements : actifs ou expirés */
 export default function AbonnementsScreen() {
   const { filtre } = useLocalSearchParams<{ filtre?: string }>();
   const expires = filtre === "expires";

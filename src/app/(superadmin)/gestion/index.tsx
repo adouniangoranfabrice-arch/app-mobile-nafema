@@ -356,7 +356,7 @@ function SchoolingManagement() {
   );
 }
 
-/* ---------- Cadre « Finances & abonnements » (données fictives) ---------- */
+/* ---------- Cadre « Finances & abonnements » ---------- */
 
 function FinanceManagement() {
   const router = useRouter();

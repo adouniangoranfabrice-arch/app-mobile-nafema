@@ -410,22 +410,6 @@ export default function NouvelleInscription() {
     goTo((step + 1) as Step);
   };
 
-  // Noms affichés dans la liste (mode fictif seulement)
-  const display = () => {
-    const eleve = eleves?.find((e) => e.public_key === form.eleve);
-    return {
-      eleve_name: reinscription
-        ? eleve
-          ? `${eleve.nom} ${eleve.prenoms}`.trim()
-          : ""
-        : `${form.name.trim()} ${form.firstname.trim()}`.trim(),
-      matricule: reinscription ? (eleve?.matricule ?? "") : form.nationalMat.trim(),
-      classe_name: "",
-      niveau_name: niveauName,
-      annee_name: anneeName,
-    };
-  };
-
   const submit = async () => {
     if (saving) return;
     // Tout est contrôlé : on ouvre la première étape qui a une erreur
@@ -445,7 +429,7 @@ export default function NouvelleInscription() {
     }
     setSaving(true);
     try {
-      const message = await createInscription(toInput(form, needs), display(), reinscription ? null : photo);
+      const message = await createInscription(toInput(form, needs), reinscription ? null : photo);
       markInscriptionsStale(); // la liste des inscriptions se recharge au retour
       showToast(message);
       router.back();

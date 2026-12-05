@@ -1,11 +1,7 @@
 import { api, okMessage } from "@/api/client";
 import { fetchAllPages } from "@/api/pages";
 
-/**
- * Mode fictif : les échéances sont gardées dans l'application (en mémoire).
- * false : vraie API (GET/POST /echeances, GET/PUT/DELETE /echeances/{echeance}).
- */
-export const ECHEANCES_FICTIVES = false;
+/* API : GET/POST /echeances, GET/PUT/DELETE /echeances/{echeance} */
 
 /** Une échéance de paiement : une part (pourcentage) des frais à régler avant une date */
 export type Echeance = {
@@ -155,55 +151,15 @@ const toEcheance = (e: RawEcheance): Echeance => ({
   updated_at: e.updated_at || e.modifiee_le || e.modifie_le || "",
 });
 
-/* ---------- Données fictives ---------- */
-
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
-const now = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-};
-
-// Trois tranches de l'année pour que la liste ne soit pas vide
-const fictives: Echeance[] = [
-  { n: 1, name: "1re tranche", date: "2026-10-15", pct: 40 },
-  { n: 2, name: "2e tranche", date: "2027-01-15", pct: 35 },
-  { n: 3, name: "3e tranche", date: "2027-04-15", pct: 25 },
-].map(({ n, name, date, pct }) => ({
-  public_key: `FICTIF-ECH${n}`,
-  name,
-  frais_key: "",
-  frais_name: "Frais de scolarité",
-  cree_par: "Admin école (exemple)",
-  annee_name: "2026-2027",
-  date_echeance: date,
-  ordre: n,
-  pourcentage: pct,
-  status: "active",
-  created_at: "2026-09-01 08:00:00",
-  updated_at: "",
-}));
-
 /* ---------- Fonctions ---------- */
 
 export async function getEcheances(): Promise<Echeance[]> {
-  if (ECHEANCES_FICTIVES) {
-    await pause(300);
-    return fictives.map((e) => ({ ...e }));
-  }
   const raw = await fetchAllPages<RawEcheance>("/echeances", (e) => toEcheance(e).public_key);
   if (__DEV__ && raw[0]) console.log("Échéance reçue (exemple) :", raw[0]);
   return raw.map(toEcheance);
 }
 
 export async function getEcheance(publicKey: string): Promise<Echeance> {
-  if (ECHEANCES_FICTIVES) {
-    await pause(150);
-    const found = fictives.find((e) => e.public_key === publicKey);
-    if (!found) throw new Error("Échéance introuvable");
-    return { ...found };
-  }
   const { data } = await api.get<{ data?: RawEcheance } & RawEcheance>(
     `/echeances/${encodeURIComponent(publicKey)}`,
   );
@@ -212,34 +168,12 @@ export async function getEcheance(publicKey: string): Promise<Echeance> {
   return toEcheance({ ...raw, public_key: raw?.public_key ?? publicKey });
 }
 
-/** anneeName : année en cours, affichée dans la liste en mode fictif */
-export async function createEcheance(input: EcheanceInput, anneeName: string) {
-  if (ECHEANCES_FICTIVES) {
-    await pause(400);
-    fictives.push({
-      public_key: `FICTIF-${Date.now()}`,
-      ...input,
-      frais_key: input.frais,
-      frais_name: "",
-      cree_par: "",
-      annee_name: anneeName,
-      created_at: now(),
-      updated_at: "",
-    });
-    return "Échéance créée (mode fictif, en attendant le serveur).";
-  }
+export async function createEcheance(input: EcheanceInput) {
   const { data } = await api.post<{ message?: string }>("/echeances", toBody(input));
   return data?.message || "Échéance créée avec succès.";
 }
 
 export async function updateEcheance(publicKey: string, input: EcheanceInput) {
-  if (ECHEANCES_FICTIVES) {
-    await pause(400);
-    const i = fictives.findIndex((e) => e.public_key === publicKey);
-    if (i < 0) throw new Error("Échéance introuvable");
-    fictives[i] = { ...fictives[i], ...input, updated_at: now() };
-    return "Échéance modifiée (mode fictif).";
-  }
   const { data } = await api.put<{ message?: string }>(
     `/echeances/${encodeURIComponent(publicKey)}`,
     toBody(input),
@@ -248,12 +182,6 @@ export async function updateEcheance(publicKey: string, input: EcheanceInput) {
 }
 
 export async function deleteEcheance(publicKey: string) {
-  if (ECHEANCES_FICTIVES) {
-    await pause(300);
-    const i = fictives.findIndex((e) => e.public_key === publicKey);
-    if (i >= 0) fictives.splice(i, 1);
-    return "Échéance supprimée (mode fictif).";
-  }
   const { data } = await api.delete<{ success?: boolean; message?: string }>(
     `/echeances/${encodeURIComponent(publicKey)}`,
   );

@@ -1,7 +1,7 @@
 import PedagogyList from "@/components/gestion/PedagogyList";
 import { ABONNEMENTS, fcfa, PLANS } from "@/data/finances";
 
-/** Plans d'abonnement à NAFEMA (données fictives) */
+/** Plans d'abonnement à NAFEMA */
 export default function PlansScreen() {
   const items = PLANS.map((p) => {
     const count = ABONNEMENTS.filter((a) => a.planId === p.id).length;

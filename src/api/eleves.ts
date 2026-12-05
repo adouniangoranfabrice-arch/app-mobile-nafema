@@ -31,29 +31,6 @@ export type Eleve = {
   active: boolean;
 };
 
-/** Champs de la fiche vides : pour construire un élève à partir de quelques champs (élèves fictifs) */
-export const ELEVE_VIDE: Omit<Eleve, "public_key" | "nom" | "prenoms"> = {
-  matricule: "",
-  classe_name: "",
-  niveau_name: "",
-  gender: "",
-  etab_name: "",
-  etab_key: "",
-  national_mat: "",
-  birth_day: "",
-  birth_of: "",
-  nationality: "",
-  numero_extrait: "",
-  residence: "",
-  city: "",
-  phone: "",
-  groupe_sang: "",
-  observat_medic: "",
-  ancien_ecole: "",
-  photo: "",
-  active: true,
-};
-
 type Text = string | number | null | undefined;
 
 /** Format de GET /eleves (et quelques variantes) */

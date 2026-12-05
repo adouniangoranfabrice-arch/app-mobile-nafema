@@ -109,22 +109,6 @@ export const GROUPES_SANGUINS = [
   "O-",
 ];
 
-/**
- * Mode fictif : les inscriptions sont gardées dans l'application (en mémoire) au lieu du serveur,
- * en attendant que POST /inscriptions fonctionne. Passer à false pour utiliser la vraie API.
- * Les listes du formulaire (années, niveaux, classes) restent celles de la base.
- */
-export const INSCRIPTIONS_FICTIVES = false;
-
-/** Noms à afficher dans la liste : la requête ne contient que des clés */
-export type InscriptionDisplay = {
-  eleve_name: string;
-  matricule: string;
-  classe_name: string;
-  niveau_name: string;
-  annee_name: string;
-};
-
 /** Photo de l'élève choisie sur le téléphone (facultative) */
 export type PhotoFile = { uri: string; name: string; type: string };
 
@@ -149,30 +133,7 @@ async function toFormData(inscription: InscriptionInput, photo: PhotoFile) {
 }
 
 /** Inscrit un élève et renvoie le message de confirmation */
-export async function createInscription(
-  inscription: InscriptionInput,
-  display: InscriptionDisplay,
-  photo?: PhotoFile | null,
-) {
-  if (INSCRIPTIONS_FICTIVES) {
-    await pause(500); // comme un aller-retour réseau
-    const now = new Date();
-    fictives.unshift({
-      public_key: `FICTIF-${now.getTime()}`,
-      ...display,
-      type: inscription.type_ins,
-      statut: "EN_ATTENTE",
-      date: localDateTime(now),
-      cree_le: localDateTime(now),
-      eleve_key: "",
-      est_redoublant: inscription.redoublant,
-      affectation: inscription.affectation,
-      regime: inscription.regime_eleve,
-      decision_fin_annee: inscription.decision_finale,
-      modifie_le: "",
-    });
-    return "Inscription enregistrée (mode fictif, en attendant le serveur).";
-  }
+export async function createInscription(inscription: InscriptionInput, photo?: PhotoFile | null) {
   if (__DEV__)
     console.log("Inscription : envoi", JSON.stringify(inscription), photo ? `+ photo ${photo.name}` : "sans photo");
   try {
@@ -337,10 +298,6 @@ export const takeInscriptionsStale = () => {
 
 /** Toutes les inscriptions, page après page : la recherche et le filtre se font dans l'application */
 export async function getInscriptions() {
-  if (INSCRIPTIONS_FICTIVES) {
-    await pause(300);
-    return fictives.map((i) => ({ ...i }));
-  }
   const raw = await fetchAllPages<RawInscription>(
     "/inscriptions",
     (i) => toInscription(i).public_key,
@@ -402,23 +359,6 @@ type RawInscriptionDetail = RawInscription & {
 
 /** Une inscription. La réponse peut être enveloppée dans { data } ou non */
 export async function getInscription(publicKey: string): Promise<InscriptionDetail> {
-  if (INSCRIPTIONS_FICTIVES) {
-    await pause(200);
-    const found = fictives.find((i) => i.public_key === publicKey);
-    if (!found) throw new Error("Inscription introuvable");
-    return {
-      ...found,
-      type_paiement: "",
-      niveau_precedent: "",
-      sortie_le: "",
-      motif_sortie: "",
-      eleve_sexe: "",
-      eleve_birth_day: "",
-      eleve_birth_of: "",
-      eleve_phone: "",
-      creances: [],
-    };
-  }
   const { data } = await api.get<{ data?: RawInscriptionDetail } & RawInscriptionDetail>(
     `/inscriptions/${encodeURIComponent(publicKey)}`,
   );
@@ -475,88 +415,3 @@ export const humanize = (v: string) => {
 export const typeLabel = (v: string) => label(TYPES_INSCRIPTION, v);
 export const affectationLabel = (v: string) => label(AFFECTATIONS, v);
 export const regimeLabel = (v: string) => label(REGIMES, v);
-
-/* ---------- Données fictives (mode INSCRIPTIONS_FICTIVES) ---------- */
-
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
-/** Date locale « 2026-11-17 09:30:00 », comme les dates de l'API */
-const localDateTime = (d: Date) => {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-};
-
-const exemple = (
-  n: number,
-  eleve_name: string,
-  matricule: string,
-  classe_name: string,
-  niveau_name: string,
-  type: string,
-  statut: string,
-  date: string,
-  est_redoublant = false,
-): Inscription => ({
-  public_key: `FICTIF-EX${n}`,
-  eleve_name,
-  matricule,
-  classe_name,
-  niveau_name,
-  annee_name: "2026-2027",
-  cree_le: date,
-  eleve_key: "",
-  type,
-  statut,
-  date,
-  est_redoublant,
-  affectation: n % 2 ? "AFFECTE" : "NON_AFFECTE",
-  regime: n % 3 ? "NON_BOURSIER" : "BOURSIER",
-  decision_fin_annee:
-    type === "REINSCRIPTION" ? "Admis en classe supérieure" : "",
-  modifie_le: "",
-});
-
-// Quelques exemples pour que la liste ne soit pas vide ; les nouvelles inscriptions s'ajoutent en tête
-const fictives: Inscription[] = [
-  exemple(
-    1,
-    "KOUASSI Aya Marie",
-    "07055027R",
-    "6e A",
-    "Sixième",
-    "NOUVELLE",
-    "VALIDEE",
-    "2026-09-02 08:15:00",
-  ),
-  exemple(
-    2,
-    "TRAORE Ibrahim",
-    "08123456K",
-    "Tle D1",
-    "Terminale",
-    "REINSCRIPTION",
-    "VALIDEE",
-    "2026-09-03 10:40:00",
-  ),
-  exemple(
-    3,
-    "KONE Awa Fatou",
-    "09234567M",
-    "3e B",
-    "Troisième",
-    "REINSCRIPTION",
-    "EN_ATTENTE",
-    "2026-09-05 14:05:00",
-    true,
-  ),
-  exemple(
-    4,
-    "YAO Konan Serge",
-    "",
-    "2nde C1",
-    "Seconde",
-    "NOUVELLE",
-    "EN_ATTENTE",
-    "2026-09-08 09:20:00",
-  ),
-];

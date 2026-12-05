@@ -14,9 +14,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/* ---------- Données de démonstration (à remplacer par ton API) ---------- */
+/* ---------- Activité des classes ---------- */
 
-// L'activité fictive de chaque classe (les classes elles-mêmes viennent de useTeacherClasses)
+// Appel et devoirs de chaque classe : en attente de l’API (les classes viennent de useTeacherClasses)
 type Activity = {
   attendance: { done: boolean; time: string; present: number; note: string };
   task: { title: string; submitted: number; due: string };
@@ -32,39 +32,7 @@ const NO_ACTIVITY: Activity = {
   task: { title: "Aucun devoir", submitted: 0, due: "—" },
 };
 
-const ACTIVITY: Record<string, Activity> = {
-  cl3: {
-    attendance: {
-      done: true,
-      time: "08:00",
-      present: 2,
-      note: "1 absent signalé à la vie scolaire. Les parents ont été informés.",
-    },
-    task: { title: "Contrôle de géométrie", submitted: 2, due: "9 novembre" },
-  },
-  cl1: {
-    attendance: {
-      done: false,
-      time: "10:00",
-      present: 0,
-      note: "L'appel n'a pas encore été fait pour ce cours.",
-    },
-    task: { title: "Devoir d'équations", submitted: 1, due: "12 novembre" },
-  },
-  cl2: {
-    attendance: {
-      done: false,
-      time: "13:00",
-      present: 0,
-      note: "L'appel n'a pas encore été fait pour ce cours.",
-    },
-    task: {
-      title: "Exercices sur les fonctions",
-      submitted: 0,
-      due: "14 novembre",
-    },
-  },
-};
+const ACTIVITY: Record<string, Activity> = {};
 
 type CourseStatus = "done" | "next" | "todo";
 
@@ -159,7 +127,7 @@ export default function TeacherHome() {
     .filter(Boolean)
     .join(" · ");
 
-  // Les vraies classes, avec leur activité fictive
+  // Les vraies classes ; activité vide tant que l’API ne la donne pas
   const classes = teacherClasses.map((c) => ({
     ...c,
     ...(ACTIVITY[c.id] ?? NO_ACTIVITY),

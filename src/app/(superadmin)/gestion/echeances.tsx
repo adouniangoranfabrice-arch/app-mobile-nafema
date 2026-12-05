@@ -1,11 +1,9 @@
 // Échéances : liste (libellé, année, date, ordre, pourcentage, statut), ajout, voir, modifier, supprimer
-import { anneeStatus, getAllAnnees } from "@/api/annees";
 import { apiErrorMessage } from "@/api/client";
 import {
   createEcheance,
   deleteEcheance,
   Echeance,
-  ECHEANCES_FICTIVES,
   getEcheances,
   isActive,
   takeEcheancesStale,
@@ -54,7 +52,6 @@ export default function Echeances() {
   const [requestedPage, setRequestedPage] = useState(1);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Echeance | null>(null);
-  const [anneeName, setAnneeName] = useState("");
 
   const load = useCallback(async (next: "loading" | "refreshing") => {
     const request = ++lastRequest.current;
@@ -72,10 +69,6 @@ export default function Echeances() {
 
   useEffect(() => {
     load("loading");
-    // Année en cours : affichée sur les nouvelles échéances
-    getAllAnnees()
-      .then((all) => setAnneeName(all.find((a) => anneeStatus(a) === "active")?.name ?? ""))
-      .catch(() => {});
     return () => {
       lastRequest.current++;
     };
@@ -138,7 +131,7 @@ export default function Echeances() {
 
   const summary = loading
     ? "Chargement…"
-    : `${visible.length} échéance${plural(visible.length)} affichée${plural(visible.length)}${ECHEANCES_FICTIVES ? " · fictif" : ""}`;
+    : `${visible.length} échéance${plural(visible.length)} affichée${plural(visible.length)}`;
 
   return (
     <View className="flex-1 bg-page">
@@ -324,7 +317,7 @@ export default function Echeances() {
         onSave={async (data) => {
           const message = editing
             ? await updateEcheance(editing.public_key, data)
-            : await createEcheance(data, anneeName);
+            : await createEcheance(data);
           closeForm();
           load("refreshing");
           showToast(message);

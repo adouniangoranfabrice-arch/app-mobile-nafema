@@ -5,7 +5,7 @@ type Access = {
   canEdit: boolean; // créer, modifier, supprimer
   screens: string[];
   entities: EntityKey[];
-  school?: string; // limite les listes fictives à cette école
+  school?: string; // limite les listes locales à cette école
 };
 
 // Ce que chaque espace affiche : c'est la navigation, l'API reste seule juge des droits
@@ -48,7 +48,7 @@ const ACCESS = {
   },
   "(adminschool)": {
     canEdit: true,
-    school: "Collège des Almadies", // à remplacer par l'école du compte quand ces données viendront de l'API
+    // Pas d’école fixe : les listes viennent de l’API, déjà limitées à l’établissement du compte
     screens: [
       "annees",
       "periodes",

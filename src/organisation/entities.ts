@@ -160,76 +160,11 @@ const etablissements: EntityConfig = {
       },
     ],
   },
-  // `id` reste une chaîne : les autres rubriques fictives s'y rattachent (et1, et2)
-  seed: [
-    {
-      id: "et1",
-      pubkey: "et1",
-      code: "DEMO-PRIV-01",
-      nom: "[DÉMO] Établissement Privé 1",
-      slug: "demo-etablissement-prive-1",
-      type: "PRIVE",
-      drena_id: "d2",
-      iepp_id: "i1",
-      adresse: "",
-      ville: "Abidjan",
-      commune: "",
-      telephone: "+225 27 22 00 00 02",
-      email: "",
-      logo_path: "",
-      numero_autorisation: "",
-      parametres: "",
-      actif: 1,
-      deleted_at: "",
-      created_at: "2026-11-01T16:21:43Z",
-      updated_at: "2026-11-01T16:21:43Z",
-    },
-    {
-      id: "et2",
-      pubkey: "et2",
-      code: "DEMO-PUB-01",
-      nom: "[DÉMO] Établissement Public 1",
-      slug: "demo-etablissement-public-1",
-      type: "PUBLIC",
-      drena_id: "d2",
-      iepp_id: "i2",
-      adresse: "",
-      ville: "Abidjan",
-      commune: "",
-      telephone: "+225 27 22 00 00 01",
-      email: "",
-      logo_path: "",
-      numero_autorisation: "",
-      parametres: "",
-      actif: 1,
-      deleted_at: "",
-      created_at: "2026-11-01T16:21:43Z",
-      updated_at: "2026-11-01T16:21:43Z",
-    },
-  ],
+  // `id` reste une chaîne : les autres rubriques s’y rattachent
+  seed: [],
 };
 
 /* ================= Niveaux ================= */
-
-// [abréviation, nom, cycle]
-const NIVEAUX: [string, string, string][] = [
-  ["PS", "Petite section", "cy1"],
-  ["MS", "Moyenne section", "cy1"],
-  ["GS", "Grande section", "cy1"],
-  ["CP1", "CP1", "cy2"],
-  ["CP2", "CP2", "cy2"],
-  ["CE1", "CE1", "cy2"],
-  ["CE2", "CE2", "cy2"],
-  ["CM1", "CM1", "cy2"],
-  ["CM2", "CM2", "cy2"],
-  ["6EME", "Sixième", "cy3"],
-  ["5EME", "Cinquième", "cy3"],
-  ["4EME", "Quatrième", "cy3"],
-  ["3EME", "Troisième", "cy3"],
-  ["2NDE", "Seconde", "cy4"],
-  ["1ERE", "Première", "cy4"],
-  ["TLE", "Terminale", "cy4"],
-];
 
 const niveaux: EntityConfig = {
   key: "niveaux",
@@ -287,25 +222,10 @@ const niveaux: EntityConfig = {
       `${ctx.refLabel("cycles", str(r, "cycle"))} · Ordre ${str(r, "order")}`,
   },
   // `cycle` contient l'identifiant du cycle, comme la requête de l'API
-  seed: NIVEAUX.map(([abbreviation, name, cycle], i) => ({
-    id: `ni${i + 1}`,
-    public_key: `ni${i + 1}`,
-    abbreviation,
-    name,
-    order: i + 1,
-    cycle,
-  })),
+  seed: [],
 };
 
 /* ================= Cycles  ================= */
-
-// [abréviation, nom]
-const CYCLES: [string, string][] = [
-  ["PRESCO", "Cycle Préscolaire"],
-  ["PRIM", "Cycle Primaire"],
-  ["SEC1", "Cycle Secondaire 1"],
-  ["SEC2", "Cycle Secondaire 2"],
-];
 
 const cycles: EntityConfig = {
   key: "cycles",
@@ -356,26 +276,10 @@ const cycles: EntityConfig = {
     subtitle: (r) => `Ordre ${str(r, "order")}`,
   },
   // `id` reste à côté de public_key : les autres rubriques s'y rattachent (cy1, cy2…)
-  seed: CYCLES.map(([abbreviation, name], i) => ({
-    id: `cy${i + 1}`,
-    public_key: `cy${i + 1}`,
-    abbreviation,
-    name,
-    order: i + 1,
-  })),
+  seed: [],
 };
 
 /* ================= Séries ================= */
-
-// [code, nom, type, cycle_id]
-const SERIES: [string, string, string, string][] = [
-  ["A1", "Littéraire", "Générale", "cy4"],
-  ["A2", "Littéraire - Langues", "Générale", "cy4"],
-  ["B", "Sciences Économiques", "Générale", "cy4"],
-  ["C", "Sciences Exactes", "Générale", "cy4"],
-  ["D", "Sciences Naturelles", "Générale", "cy4"],
-  ["STI2D", "Sciences et Technologies de l'Industrie", "Technique", "cy4"],
-];
 
 const series: EntityConfig = {
   key: "series",
@@ -436,14 +340,7 @@ const series: EntityConfig = {
         .join(" · "),
   },
   // `name` suit la réponse de l'API (la requête dit libelle), `cycle_id` garde le lien vers le cycle
-  seed: SERIES.map(([code, name, type, cycle_id], i) => ({
-    id: `se${i + 1}`,
-    public_key: `se${i + 1}`,
-    code,
-    name,
-    type,
-    cycle_id,
-  })),
+  seed: [],
 };
 
 /* ================= Établissements & Cycles ================= */
@@ -490,26 +387,7 @@ const etablissementsCycles: EntityConfig = {
       ctx.refLabel("etablissements", str(r, "etablissement_id")),
     subtitle: (r, ctx) => ctx.refLabel("cycles", str(r, "cycle_id")),
   },
-  seed: [
-    {
-      id: "ec1",
-      public_key: "ec1",
-      etablissement_id: "et1",
-      cycle_id: "cy3",
-    },
-    {
-      id: "ec2",
-      public_key: "ec2",
-      etablissement_id: "et1",
-      cycle_id: "cy4",
-    },
-    {
-      id: "ec3",
-      public_key: "ec3",
-      etablissement_id: "et2",
-      cycle_id: "cy2",
-    },
-  ],
+  seed: [],
 };
 
 /* ================= Salles  ================= */
@@ -576,40 +454,7 @@ const salles: EntityConfig = {
         .filter(Boolean)
         .join(" · "),
   },
-  seed: [
-    {
-      id: "sa1",
-      public_key: "sa1",
-      etablissement_id: "et1",
-      code: "SALLE-01",
-      name: "Salle 1",
-      capacite: 40,
-    },
-    {
-      id: "sa2",
-      public_key: "sa2",
-      etablissement_id: "et1",
-      code: "SALLE-02",
-      name: "Salle 2",
-      capacite: 40,
-    },
-    {
-      id: "sa3",
-      public_key: "sa3",
-      etablissement_id: "et1",
-      code: "LABO",
-      name: "Laboratoire",
-      capacite: 30,
-    },
-    {
-      id: "sa4",
-      public_key: "sa4",
-      etablissement_id: "et2",
-      code: "SALLE-01",
-      name: "Salle 1",
-      capacite: 50,
-    },
-  ],
+  seed: [],
 };
 
 /* ================= Classes  ================= */
@@ -711,99 +556,9 @@ const classes: EntityConfig = {
         : [],
   },
   // Les liens contiennent des identifiants ; `libelle` suit la réponse de l'API (la requête dit name)
-  seed: [
-    {
-      id: "cl1",
-      public_key: "cl1",
-      libelle: "6ème A",
-      effectif_max: 40,
-      annee: "y1",
-      niveau: "ni10",
-      serie: "",
-      salle: "sa1",
-      enseignant_principal_id: "t1",
-    },
-    {
-      id: "cl2",
-      public_key: "cl2",
-      libelle: "6ème B",
-      effectif_max: 40,
-      annee: "y1",
-      niveau: "ni10",
-      serie: "",
-      salle: "sa2",
-      enseignant_principal_id: "t2",
-    },
-    {
-      id: "cl3",
-      public_key: "cl3",
-      libelle: "3ème A",
-      effectif_max: 40,
-      annee: "y1",
-      niveau: "ni13",
-      serie: "",
-      salle: "sa3",
-      enseignant_principal_id: "t3",
-    },
-    {
-      id: "cl4",
-      public_key: "cl4",
-      libelle: "Tle D",
-      effectif_max: 35,
-      annee: "y2",
-      niveau: "ni16",
-      serie: "se5",
-      salle: "",
-      enseignant_principal_id: "t4",
-    },
-    {
-      id: "cl5",
-      public_key: "cl5",
-      libelle: "CP1 A",
-      effectif_max: 50,
-      annee: "y3",
-      niveau: "ni4",
-      serie: "",
-      salle: "sa4",
-      enseignant_principal_id: "t5",
-    },
-    {
-      id: "cl6",
-      public_key: "cl6",
-      libelle: "CM2 A",
-      effectif_max: 50,
-      annee: "y3",
-      niveau: "ni9",
-      serie: "",
-      salle: "",
-      enseignant_principal_id: "",
-    },
-  ],
+  seed: [],
 };
 /* ================= Matières ================= */
-
-// [code, nom, abréviation, catégorie]
-const MATIERES: [string, string, string, string][] = [
-  ["SEC-ANG", "Anglais", "Ang", "SECONDAIRE"],
-  ["PRI-ART", "Arts plastiques", "Art", "PRIMAIRE"],
-  ["PRI-ECM", "Éducation civique", "ECM", "PRIMAIRE"],
-  ["PRI-EPS", "Éducation physique", "EPS", "PRIMAIRE"],
-  ["SEC-EPS", "Éducation physique", "EPS", "SECONDAIRE"],
-  ["SEC-ESP", "Espagnol", "Esp", "SECONDAIRE"],
-  ["PRI-FR", "Français", "Fr", "PRIMAIRE"],
-  ["SEC-FR", "Français", "Fr", "SECONDAIRE"],
-  ["PRI-HG", "Histoire-Géographie", "HG", "PRIMAIRE"],
-  ["SEC-HG", "Histoire-Géographie", "HG", "SECONDAIRE"],
-  ["SEC-INFO", "Informatique", "Info", "SECONDAIRE"],
-  ["PRI-LEC", "Lecture", "Lec", "PRIMAIRE"],
-  ["PRI-MATH", "Mathématiques", "Maths", "PRIMAIRE"],
-  ["SEC-MATH", "Mathématiques", "Maths", "SECONDAIRE"],
-  ["SEC-PHILO", "Philosophie", "Philo", "SECONDAIRE"],
-  ["SEC-PC", "Physique-Chimie", "PC", "SECONDAIRE"],
-  ["PRI-SCI", "Sciences", "Sci", "PRIMAIRE"],
-  ["SEC-SVT", "Sciences de la vie et de la terre", "SVT", "SECONDAIRE"],
-  ["SEC-TECH", "Technologie", "Tech", "SECONDAIRE"],
-];
 
 const matieres: EntityConfig = {
   key: "matieres",
@@ -867,14 +622,7 @@ const matieres: EntityConfig = {
         ? [{ label: str(r, "categorie"), tone: "slate" as const }]
         : [],
   },
-  seed: MATIERES.map(([code, name, abreviation, categorie], i) => ({
-    id: `ma${i + 1}`,
-    public_key: `ma${i + 1}`,
-    code,
-    name,
-    abreviation,
-    categorie,
-  })),
+  seed: [],
 };
 
 /* ================= Export (dans l'ordre du menu) ================= */
@@ -1042,92 +790,7 @@ const utilisateurs: EntityConfig = {
         .filter(Boolean)
         .join(" · "),
   },
-  seed: [
-    {
-      id: "us1",
-      nom: "Bakayoko",
-      prenoms: "Yaya Marc",
-      sexe: "M",
-      civilite: "M.",
-      telephone: "+225 07 33 33 33 33",
-      email: "",
-      dateNaissance: "1975-02-03",
-      lieuNaissance: "",
-      residence: "",
-      groupeSanguin: "",
-      etablissementId: "et1",
-    },
-    {
-      id: "us2",
-      nom: "Blessy",
-      prenoms: "Alain Constant",
-      sexe: "M",
-      civilite: "M.",
-      telephone: "+225 07 44 44 44 44",
-      email: "",
-      dateNaissance: "1985-03-12",
-      lieuNaissance: "",
-      residence: "",
-      groupeSanguin: "",
-      etablissementId: "et2",
-    },
-    {
-      id: "us3",
-      nom: "Diomandé",
-      prenoms: "Ahmed Sékou",
-      sexe: "M",
-      civilite: "M.",
-      telephone: "+225 07 11 11 11 11",
-      email: "",
-      dateNaissance: "1978-04-12",
-      lieuNaissance: "",
-      residence: "",
-      groupeSanguin: "",
-      etablissementId: "et2",
-    },
-    {
-      id: "us4",
-      nom: "Koné",
-      prenoms: "Awa Fatoumata",
-      sexe: "F",
-      civilite: "Mme",
-      telephone: "+225 07 22 22 22 22",
-      email: "",
-      dateNaissance: "1990-08-25",
-      lieuNaissance: "",
-      residence: "",
-      groupeSanguin: "",
-      etablissementId: "et2",
-    },
-    {
-      id: "us5",
-      nom: "Kouassi",
-      prenoms: "Jean-Philippe",
-      sexe: "M",
-      civilite: "M.",
-      telephone: "+225 07 00 00 00 00",
-      email: "",
-      dateNaissance: "1982-06-15",
-      lieuNaissance: "",
-      residence: "",
-      groupeSanguin: "",
-      etablissementId: "",
-    },
-    {
-      id: "us6",
-      nom: "Yao",
-      prenoms: "Ahou Marie-Laure",
-      sexe: "F",
-      civilite: "Mme",
-      telephone: "+225 05 55 55 55 55",
-      email: "",
-      dateNaissance: "1988-11-20",
-      lieuNaissance: "",
-      residence: "",
-      groupeSanguin: "",
-      etablissementId: "et2",
-    },
-  ],
+  seed: [],
 };
 
 /* ----- Personnels (proposé : pas de capture) ----- */
@@ -1238,56 +901,7 @@ const personnels: EntityConfig = {
       },
     ],
   },
-  seed: [
-    {
-      id: "pe1",
-      nom: "Konaté",
-      prenoms: "Issouf",
-      sexe: "M",
-      fonction: "Censeur",
-      etablissementId: "et1",
-      dateEmbauche: "2015-09-01",
-      telephone: "+225 07 10 20 30 40",
-      email: "",
-      active: true,
-    },
-    {
-      id: "pe2",
-      nom: "Traoré",
-      prenoms: "Mariam",
-      sexe: "F",
-      fonction: "Économe",
-      etablissementId: "et1",
-      dateEmbauche: "2018-10-01",
-      telephone: "+225 05 11 22 33 44",
-      email: "",
-      active: true,
-    },
-    {
-      id: "pe3",
-      nom: "Bamba",
-      prenoms: "Seydou",
-      sexe: "M",
-      fonction: "Surveillant général",
-      etablissementId: "et2",
-      dateEmbauche: "2012-09-15",
-      telephone: "+225 07 55 66 77 88",
-      email: "",
-      active: true,
-    },
-    {
-      id: "pe4",
-      nom: "Yapi",
-      prenoms: "Clarisse",
-      sexe: "F",
-      fonction: "Secrétaire",
-      etablissementId: "et2",
-      dateEmbauche: "2020-01-06",
-      telephone: "+225 01 23 45 67 89",
-      email: "",
-      active: false,
-    },
-  ],
+  seed: [],
 };
 
 /* ----- Permissions et rôles (d'après tes captures) ----- */
@@ -1296,83 +910,6 @@ const GUARD_OPTIONS: Option[] = [
   { value: "web", label: "web" },
   { value: "sanctum", label: "sanctum" },
 ];
-const GUARDS = GUARD_OPTIONS.map((g) => g.value);
-
-const RESOURCES = [
-  "classe",
-  "cycle",
-  "dren",
-  "eleve",
-  "etablissement",
-  "iepp",
-  "inscription",
-  "matiere",
-  "niveau",
-  "note",
-  "paiement",
-  "periode",
-  "personnel",
-  "plan",
-  "programme",
-  "role",
-  "salle",
-  "serie",
-  "tuteur",
-  "user",
-  "year",
-];
-const ACTIONS = ["create", "delete", "update", "view"];
-
-// 85 permissions par guard : assign-permission + 4 actions × 21 ressources
-const PERMISSION_NAMES = [
-  "assign-permission",
-  ...ACTIONS.flatMap((a) => RESOURCES.map((r) => `${a}-${r}`)),
-].sort();
-
-const permId = (guard: string, name: string) => `perm-${guard}-${name}`;
-
-// L'admin a 65 permissions : toutes sauf quelques-unes, comme sur ta capture
-const ADMIN_EXCLUDED = new Set([
-  "assign-permission",
-  "create-etablissement",
-  "create-role",
-]);
-const ADMIN_DELETE_KEPT = new Set([
-  "delete-note",
-  "delete-plan",
-  "delete-programme",
-  "delete-salle",
-]);
-
-const ROLE_PERMISSIONS: Record<string, string[]> = {
-  admin: PERMISSION_NAMES.filter(
-    (n) =>
-      !ADMIN_EXCLUDED.has(n) &&
-      (!n.startsWith("delete-") || ADMIN_DELETE_KEPT.has(n)),
-  ),
-  censeur: ["view-classe", "view-eleve", "view-note", "view-periode"],
-  econome: [
-    "view-eleve",
-    "view-paiement",
-    "create-paiement",
-    "update-paiement",
-  ],
-  educateur: ["view-classe", "view-eleve", "view-inscription"],
-  eleve: ["view-note", "view-plan", "view-programme"],
-  enseignant: [
-    "view-classe",
-    "view-eleve",
-    "view-matiere",
-    "view-note",
-    "create-note",
-    "update-note",
-    "view-programme",
-  ],
-  nounou: ["view-eleve", "view-tuteur"],
-  parent: ["view-eleve", "view-note", "view-paiement", "view-plan"],
-  surveillant_general: ["view-classe", "view-eleve", "view-periode"],
-};
-
 const permCount = (r: OrgRecord) =>
   String(r.permissionIds ?? "")
     .split(",")
@@ -1425,9 +962,7 @@ const permissions: EntityConfig = {
     title: (r) => str(r, "name"),
     badges: (r) => [{ label: str(r, "guard"), tone: "slate" as const }],
   },
-  seed: GUARDS.flatMap((guard) =>
-    PERMISSION_NAMES.map((name) => ({ id: permId(guard, name), name, guard })),
-  ),
+  seed: [],
 };
 
 const roles: EntityConfig = {
@@ -1478,14 +1013,7 @@ const roles: EntityConfig = {
     subtitle: (r) => `${permCount(r)} permission(s)`,
     badges: (r) => [{ label: str(r, "guard"), tone: "slate" as const }],
   },
-  seed: GUARDS.flatMap((guard) =>
-    Object.entries(ROLE_PERMISSIONS).map(([name, names]) => ({
-      id: `role-${guard}-${name}`,
-      name,
-      guard,
-      permissionIds: names.map((n) => permId(guard, n)).join(","),
-    })),
-  ),
+  seed: [],
 };
 
 /* Toutes les rubriques, y compris celles de l'administration */

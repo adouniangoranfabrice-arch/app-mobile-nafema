@@ -2,8 +2,8 @@ import { useAcademic } from "@/context/AcademicContext";
 import { useStudents } from "@/context/StudentsContext";
 import { useOrganisation } from "@/organisation/OrganisationContext";
 
-// À remplacer par l'école du compte connecté, et par ses seules classes, quand l'API sera branchée
-export const TEACHER_SCHOOL = "Collège des Almadies";
+// École de l’enseignant : vide tant que ses classes ne viennent pas de l’API
+export const TEACHER_SCHOOL = "";
 
 /** Les classes de l'année active de l'école de l'enseignant */
 export function useTeacherClasses() {

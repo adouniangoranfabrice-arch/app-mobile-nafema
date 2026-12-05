@@ -4,7 +4,7 @@ import { useGestion } from "@/hooks/use-gestion";
 import { formatDate } from "@/utils/dates";
 import { useLocalSearchParams } from "expo-router";
 
-/** Créances des élèves : toutes celles non soldées, ou seulement celles en retard (données fictives) */
+/** Créances des élèves : toutes celles non soldées, ou seulement celles en retard */
 export default function CreancesScreen() {
   const { filtre } = useLocalSearchParams<{ filtre?: string }>();
   const retardSeul = filtre === "retard";

@@ -1,4 +1,3 @@
-import { ymd } from "@/utils/dates";
 
 export type AcademicYear = {
   id: string;
@@ -21,15 +20,7 @@ export type Period = {
 };
 
 // À remplacer par la liste venant de ton API
-export const SCHOOL_NAMES = [
-  "Collège des Almadies",
-  "Lycée Excellence",
-  "Collège Teranga",
-  "Lycée Kajoor",
-  "École Les Mouettes",
-  "Groupe scolaire Bakel",
-  "Collège Fouta",
-];
+export const SCHOOL_NAMES: string[] = [];
 
 export const CYCLES = ["Primaire", "Collège", "Lycée"];
 /** Types de période : la valeur envoyée à l'API (type) et le libellé affiché */
@@ -49,50 +40,7 @@ export const periodTypeValue = (type: string) =>
 export const periodTypeLabel = (type: string) =>
   PERIOD_TYPES.find((t) => t.value === periodTypeValue(type))?.label ?? type;
 
-export const INITIAL_YEARS: AcademicYear[] = [
-  {
-    id: "y1",
-    school: "Collège des Almadies",
-    start: ymd(2026, 9, 7),
-    end: ymd(2027, 6, 25),
-    active: true,
-  },
-  {
-    id: "y2",
-    school: "Lycée Excellence",
-    start: ymd(2026, 9, 14),
-    end: ymd(2027, 6, 25),
-    active: true,
-  },
-  {
-    id: "y3",
-    school: "Collège Teranga",
-    start: ymd(2026, 9, 7),
-    end: ymd(2027, 6, 18),
-    active: true,
-  },
-  {
-    id: "y4",
-    school: "Collège des Almadies",
-    start: ymd(2025, 9, 8),
-    end: ymd(2026, 6, 26),
-    active: false,
-  },
-  {
-    id: "y5",
-    school: "Lycée Excellence",
-    start: ymd(2025, 9, 15),
-    end: ymd(2026, 6, 26),
-    active: false,
-  },
-  {
-    id: "y6",
-    school: "Collège des Almadies",
-    start: ymd(2024, 9, 9),
-    end: ymd(2025, 6, 27),
-    active: false,
-  },
-];
+export const INITIAL_YEARS: AcademicYear[] = [];
 
 /** Libellé proposé : (1, TRIMESTRE) → « 1er trimestre » */
 export const suggestLabel = (type: string, n: number) => {
