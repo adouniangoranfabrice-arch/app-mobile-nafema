@@ -45,8 +45,6 @@ export const CIVILITES = [
   { value: "M", label: "M." },
   { value: "Mme", label: "Mme" },
   { value: "Mlle", label: "Mlle" },
-  { value: "Dr", label: "Dr" },
-  { value: "Pr", label: "Pr" },
 ];
 
 export const GENRES = [
@@ -58,7 +56,10 @@ export const GENRES = [
  * Un champ absent peut faire planter le serveur (clé lue sans vérification → erreur 500). */
 function toPayload(input: EtablissementInput) {
   const body: Record<string, unknown> = Object.fromEntries(
-    Object.entries(input).map(([k, v]) => [k, typeof v === "string" && v.trim() === "" ? null : v]),
+    Object.entries(input).map(([k, v]) => [
+      k,
+      typeof v === "string" && v.trim() === "" ? null : v,
+    ]),
   );
   // Mot de passe vide : le serveur le génère, la clé n'est pas envoyée
   if (body.mot_passe === null) delete body.mot_passe;
@@ -70,11 +71,14 @@ const PASSWORD_KEY = /(pass|mot_?de_?passe|mot_?passe|pwd)/i;
 /** Masque tout mot de passe d'un objet (pour les logs) */
 function hidePasswords(value: unknown, depth = 0): unknown {
   if (!value || typeof value !== "object" || depth > 4) return value;
-  if (Array.isArray(value)) return value.map((v) => hidePasswords(v, depth + 1));
+  if (Array.isArray(value))
+    return value.map((v) => hidePasswords(v, depth + 1));
   return Object.fromEntries(
     Object.entries(value).map(([k, v]) => [
       k,
-      PASSWORD_KEY.test(k) && typeof v === "string" && v ? "••••••" : hidePasswords(v, depth + 1),
+      PASSWORD_KEY.test(k) && typeof v === "string" && v
+        ? "••••••"
+        : hidePasswords(v, depth + 1),
     ]),
   );
 }
@@ -115,15 +119,28 @@ export type CreatedEtablissement = {
 };
 
 /** Crée un établissement et son administrateur */
-export async function createEtablissement(input: EtablissementInput): Promise<CreatedEtablissement> {
+export async function createEtablissement(
+  input: EtablissementInput,
+): Promise<CreatedEtablissement> {
   const body = toPayload(input);
-  if (__DEV__) console.log("Création établissement : envoi", JSON.stringify(hidePasswords(body), null, 2));
+  if (__DEV__)
+    console.log(
+      "Création établissement : envoi",
+      JSON.stringify(hidePasswords(body), null, 2),
+    );
   try {
-    const { data, status } = await api.post<{ success?: boolean; message?: string }>("/etablissements", body);
+    const { data, status } = await api.post<{
+      success?: boolean;
+      message?: string;
+    }>("/etablissements", body);
     if (__DEV__) {
       console.log(
         "Création établissement : réponse",
-        JSON.stringify({ statut: status, reponse: hidePasswords(data) }, null, 2),
+        JSON.stringify(
+          { statut: status, reponse: hidePasswords(data) },
+          null,
+          2,
+        ),
       );
     }
     const message = okMessage(data, "Établissement créé avec succès.");
@@ -135,10 +152,17 @@ export async function createEtablissement(input: EtablissementInput): Promise<Cr
 }
 
 /** Modifie un établissement (PUT /etablissements/{etablissement}) : le mot de passe n'est jamais envoyé */
-export async function updateEtablissement(publicKey: string, input: EtablissementInput) {
+export async function updateEtablissement(
+  publicKey: string,
+  input: EtablissementInput,
+) {
   const { mot_passe: _ignored, ...rest } = input;
   const body = toPayload(rest);
-  if (__DEV__) console.log("Modification établissement : envoi", JSON.stringify(body, null, 2));
+  if (__DEV__)
+    console.log(
+      "Modification établissement : envoi",
+      JSON.stringify(body, null, 2),
+    );
   try {
     const { data } = await api.put<{ success?: boolean; message?: string }>(
       `/etablissements/${encodeURIComponent(publicKey)}`,
@@ -341,12 +365,15 @@ type RawEtablissementDetail = {
   updated_at?: string | null;
 };
 
-const txt = (v: Text) => (v === null || v === undefined ? "" : String(v).trim());
+const txt = (v: Text) =>
+  v === null || v === undefined ? "" : String(v).trim();
 
-export async function getEtablissement(publicKey: string): Promise<EtablissementDetail> {
-  const { data } = await api.get<{ data?: RawEtablissementDetail } & RawEtablissementDetail>(
-    `/etablissements/${encodeURIComponent(publicKey)}`,
-  );
+export async function getEtablissement(
+  publicKey: string,
+): Promise<EtablissementDetail> {
+  const { data } = await api.get<
+    { data?: RawEtablissementDetail } & RawEtablissementDetail
+  >(`/etablissements/${encodeURIComponent(publicKey)}`);
   const e = (data?.data ?? data) as RawEtablissementDetail;
   if (__DEV__) console.log("Établissement reçu (détail) :", JSON.stringify(e));
   return {
@@ -372,7 +399,8 @@ export async function getEtablissement(publicKey: string): Promise<Etablissement
     dir_sexe: txt(e.sexe),
     dir_nom: txt(e.dir_nom),
     dir_full_name:
-      txt(e.dir_full_name) || [txt(e.dir_nom), txt(e.dir_prenoms)].filter(Boolean).join(" "),
+      txt(e.dir_full_name) ||
+      [txt(e.dir_nom), txt(e.dir_prenoms)].filter(Boolean).join(" "),
     dir_phone: txt(e.dir_phone),
     dir_mail: txt(e.dir_mail),
     created_at: txt(e.cree_le || e.created_at),
@@ -381,5 +409,9 @@ export async function getEtablissement(publicKey: string): Promise<Etablissement
 }
 
 /** Libellé affiché d'une valeur de liste (« college » → « Collège »), sinon la valeur brute */
-export const labelOf = (options: { value: string; label: string }[], value: string) =>
-  options.find((o) => o.value.toLowerCase() === value.toLowerCase())?.label ?? value;
+export const labelOf = (
+  options: { value: string; label: string }[],
+  value: string,
+) =>
+  options.find((o) => o.value.toLowerCase() === value.toLowerCase())?.label ??
+  value;
