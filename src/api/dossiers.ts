@@ -45,13 +45,13 @@ export type Piece = {
 /** Un type de document que l'on peut déposer */
 export type TypeDocument = { value: string; label: string; permanent: boolean };
 
-/** Les types connus du site, si le serveur ne renvoie pas sa liste (codes supposés, sauf extrait_naissance) */
+/** Les types du site (codes relevés sur la page web), si le serveur ne renvoie pas sa liste */
 export const TYPES_DOCUMENT: TypeDocument[] = [
   { value: "extrait_naissance", label: "Extrait d'acte de naissance", permanent: true },
   { value: "carnet_vaccination", label: "Carnet de vaccination", permanent: true },
   { value: "attestation_cepe", label: "Attestation de réussite au CEPE", permanent: true },
   { value: "attestation_bepc", label: "Attestation de réussite au BEPC", permanent: true },
-  { value: "piece_identite_parent", label: "Pièce d'identité du parent / tuteur", permanent: true },
+  { value: "cni_tuteur", label: "Pièce d'identité du parent / tuteur", permanent: true },
   { value: "certificat_scolarite", label: "Certificat de scolarité / fréquentation", permanent: false },
   { value: "exeat", label: "Exeat (attestation de radiation)", permanent: false },
   { value: "bulletins_precedents", label: "Bulletins de l'année précédente", permanent: false },
