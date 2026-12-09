@@ -1,16 +1,11 @@
-import { Stagger } from "@/components/ui/MotionView";
-import {
-  CREANCES,
-  enRetard,
-  PAIEMENTS,
-  reste,
-} from "@/data/finances";
 import FixedHeader from "@/components/ui/FixedHeader";
+import { Stagger } from "@/components/ui/MotionView";
 import { useCompetences } from "@/context/CompetencesContext";
 import { useEvaluations } from "@/context/EvaluationsContext";
 import { usePedagogie } from "@/context/PedagogieContext";
 import { useStudents } from "@/context/StudentsContext";
 import { ABSENCES } from "@/data/absences";
+import { CREANCES, enRetard, PAIEMENTS, reste } from "@/data/finances";
 import { NOTES } from "@/data/notes";
 import { BULLETINS } from "@/data/pedagogie";
 import { useGestion } from "@/hooks/use-gestion";
@@ -44,7 +39,10 @@ export default function gestion() {
   const space = useSegments()[0];
   const others = space !== "(superadmin)";
   // Super admin, admin école et enseignant : « Paramètres » (Profil, Sécurité, Apparence)
-  const settings = space === "(superadmin)" || space === "(adminschool)" || space === "(teacher)";
+  const settings =
+    space === "(superadmin)" ||
+    space === "(adminschool)" ||
+    space === "(teacher)";
 
   return (
     <View className="flex-1 bg-page">
@@ -78,7 +76,9 @@ export default function gestion() {
             {ENTITY_KEYS.some(canUse) && <OrganisationManagement />}
             {others && canOpen("evaluations") && <PedagogyManagement />}
             {canOpen("finances") && <FinanceManagement />}
-            {others && (canOpen("echeances") || canOpen("absences")) && <SchoolLifeManagement />}
+            {others && (canOpen("echeances") || canOpen("absences")) && (
+              <SchoolLifeManagement />
+            )}
             {canUse("personnels") && <AdministrationManagement />}
 
             <Pressable
@@ -106,12 +106,18 @@ function PersonalInformation({ settings = false }: { settings?: boolean }) {
 
   return (
     <Pressable
-      onPress={() => router.push(href(settings ? "parametres" : "informations"))}
+      onPress={() =>
+        router.push(href(settings ? "parametres" : "informations"))
+      }
       accessibilityRole="button"
       className="flex-row items-center gap-3.5 rounded-3xl bg-white p-4 shadow-sm active:opacity-80"
     >
       <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary">
-        <Ionicons name={settings ? "settings-outline" : "person-outline"} size={24} color="#FFE600" />
+        <Ionicons
+          name={settings ? "settings-outline" : "person-outline"}
+          size={24}
+          color="#FFE600"
+        />
       </View>
       <View className="flex-1">
         <Text className="font-inter-bold text-[17px] text-ink">
@@ -268,13 +274,20 @@ function SchoolLifeManagement() {
   const router = useRouter();
   const { href, canOpen } = useGestion();
   const absences = `${ABSENCES.length} absence${plural(ABSENCES.length)}`;
-  const subtitle = [canOpen("echeances") && "Échéances", canOpen("absences") && "Absences"]
+  const subtitle = [
+    canOpen("echeances") && "Échéances",
+    canOpen("absences") && "Absences",
+  ]
     .filter(Boolean)
     .join(", ");
 
   // Une ligne par rubrique, comme Finances & abonnements
   return (
-    <AccordionCard icon="calendar-outline" title="Vie scolaire" subtitle={subtitle}>
+    <AccordionCard
+      icon="calendar-outline"
+      title="Vie scolaire"
+      subtitle={subtitle}
+    >
       {canOpen("echeances") && (
         <LinkRow
           icon="hourglass-outline"
@@ -350,7 +363,7 @@ function SchoolingManagement() {
       <LinkRow
         icon="people-outline"
         title="Élèves"
-        summary={`${students.length} élève${plural(students.length)} enregistré${plural(students.length)}`}
+        summary="Liste des élèves enregistrés"
         onPress={() => router.push(href("eleves"))}
       />
     </AccordionCard>
@@ -375,7 +388,11 @@ function FinanceManagement() {
     <AccordionCard
       icon="cash-outline"
       title="Finances & abonnements"
-      subtitle={superAdmin ? "Créances, plans, abonnements" : "Frais, paiements, créances, plans, abonnements"}
+      subtitle={
+        superAdmin
+          ? "Créances, plans, abonnements"
+          : "Frais, paiements, créances, plans, abonnements"
+      }
     >
       {!superAdmin && (
         <LinkRow
@@ -410,7 +427,11 @@ function FinanceManagement() {
       <LinkRow
         icon="clipboard-outline"
         title="Plans"
-        summary={superAdmin ? "Liste des plans d’abonnement" : "Choisir le plan de votre établissement"}
+        summary={
+          superAdmin
+            ? "Liste des plans d’abonnement"
+            : "Choisir le plan de votre établissement"
+        }
         onPress={() => router.push(href("plans"))}
       />
       {/* Super admin : un seul lien vers la liste complète ; admin école : actifs / expirés */}
@@ -422,22 +443,24 @@ function FinanceManagement() {
           onPress={() => router.push(href("abonnements"))}
         />
       ) : (
-      <ExpandRow
-        icon="repeat-outline"
-        title="Abonnements"
-        summary="Abonnements des établissements"
-      >
-        <SubLink
-          title="Abonnements actifs"
-          onPress={() => router.push(href("abonnements", { filtre: "actifs" }))}
-        />
-        <SubLink
-          title="Abonnements expirés"
-          onPress={() =>
-            router.push(href("abonnements", { filtre: "expires" }))
-          }
-        />
-      </ExpandRow>
+        <ExpandRow
+          icon="repeat-outline"
+          title="Abonnements"
+          summary="Abonnements des établissements"
+        >
+          <SubLink
+            title="Abonnements actifs"
+            onPress={() =>
+              router.push(href("abonnements", { filtre: "actifs" }))
+            }
+          />
+          <SubLink
+            title="Abonnements expirés"
+            onPress={() =>
+              router.push(href("abonnements", { filtre: "expires" }))
+            }
+          />
+        </ExpandRow>
       )}
     </AccordionCard>
   );
@@ -493,7 +516,9 @@ function OrganisationManagement() {
   const { canOpen, canUse, href } = useGestion();
   // Super admin : seulement ces rubriques (salles et classes restent à l’admin école, qui garde tout)
   const superAdmin = useSegments()[0] === "(superadmin)";
-  const keys = ENTITY_KEYS.filter(canUse).filter((k) => !superAdmin || SUPER_ADMIN_ORGANISATION.includes(k));
+  const keys = ENTITY_KEYS.filter(canUse).filter(
+    (k) => !superAdmin || SUPER_ADMIN_ORGANISATION.includes(k),
+  );
 
   return (
     <AccordionCard
@@ -608,7 +633,9 @@ function AdministrationManagement() {
         icon="briefcase-outline"
         title="Personnels"
         summary={adminSchool ? "Liste des personnels" : `${staff} personnel(s)`}
-        onPress={() => (adminSchool ? router.push(href("personnels")) : open("personnels"))}
+        onPress={() =>
+          adminSchool ? router.push(href("personnels")) : open("personnels")
+        }
       />
 
       {/* Rôles & Permissions : comme sur le site, quatre accès */}
@@ -620,8 +647,14 @@ function AdministrationManagement() {
         >
           <SubLink title="Permissions" onPress={() => open("permissions")} />
           <SubLink title="Rôles" onPress={() => open("roles")} />
-          <SubLink title="Rôle-Permissions" onPress={() => router.push(href("attribution"))} />
-          <SubLink title="User-Roles" onPress={() => router.push(href("user-roles"))} />
+          <SubLink
+            title="Rôle-Permissions"
+            onPress={() => router.push(href("attribution"))}
+          />
+          <SubLink
+            title="User-Roles"
+            onPress={() => router.push(href("user-roles"))}
+          />
         </ExpandRow>
       )}
     </AccordionCard>
@@ -686,7 +719,9 @@ function SubLink({ title, onPress }: { title: string; onPress: () => void }) {
     >
       <View className="flex-1 flex-row items-center gap-2.5">
         <Ionicons name="list-outline" size={16} color="#6B7A90" />
-        <Text className="flex-1 font-inter-semibold text-[14px] text-ink">{title}</Text>
+        <Text className="flex-1 font-inter-semibold text-[14px] text-ink">
+          {title}
+        </Text>
       </View>
       <Ionicons name="chevron-forward" size={16} color="#6B7A90" />
     </Pressable>
