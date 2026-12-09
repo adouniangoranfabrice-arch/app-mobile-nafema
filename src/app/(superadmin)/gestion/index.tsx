@@ -504,6 +504,18 @@ function OrganisationManagement() {
             />
           );
         }
+        // Super admin : les liens établissement ↔ cycle de la base (GET /etablissement-cycles)
+        if (key === "etablissementsCycles" && superAdmin) {
+          return (
+            <LinkRow
+              key={key}
+              icon={config.icon}
+              title={config.title}
+              summary="Cycles de chaque établissement"
+              onPress={() => router.push(href("etablissements-cycles"))}
+            />
+          );
+        }
         // Ces rubriques viennent de l'API : elles ont leur propre écran
         if (
           key === "cycles" ||
