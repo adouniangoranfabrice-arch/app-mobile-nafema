@@ -22,6 +22,11 @@ export async function saveToken(token: string) {
   await storage.set(token);
 }
 
+/** Le jeton de connexion, pour les téléchargements faits hors d'axios */
+export async function getToken() {
+  return storage.get();
+}
+
 export async function clearToken() {
   await storage.remove();
 }

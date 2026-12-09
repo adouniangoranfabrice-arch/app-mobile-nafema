@@ -15,7 +15,7 @@ import { Badge } from "@/organisation/ui";
 import { formatDate, formatDateTime } from "@/utils/dates";
 import { fmt } from "@/utils/text";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode, useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
@@ -58,6 +58,8 @@ export default function InscriptionDetail() {
   const params = useLocalSearchParams<Params>();
   const router = useRouter();
   const { href } = useGestion();
+  // Le dossier scolaire ne s'ouvre que dans l'espace admin école
+  const adminSchool = useSegments()[0] === "(adminschool)";
   const [full, setFull] = useState<Detail | null>(null);
   const [status, setStatus] = useState<"loading" | "refreshing" | "idle" | "failed">(
     params.public_key ? "loading" : "failed",
@@ -109,8 +111,9 @@ export default function InscriptionDetail() {
   const totalPaye = creances.reduce((n, c) => n + c.paye, 0);
   const totalReste = creances.reduce((n, c) => n + c.reste, 0);
   const eleveKey = full?.eleve_key || params.eleve_key || "";
-  // Dossier scolaire : la fiche de l'élève ; relevé de compte : ses créances, payé et restant
-  const openDossier = () => router.push(href("eleves-detail", { public_key: eleveKey, name: i.eleve_name }));
+  // Dossier scolaire : les pièces de l'élève ; relevé de compte : ses créances, payé et restant
+  const openDossier = () =>
+    router.push(href("dossier-scolaire", { eleve: eleveKey, name: i.eleve_name, matricule: i.matricule }));
   const openReleve = () =>
     router.push(href("releve-compte", { public_key: params.public_key, eleve_name: i.eleve_name, matricule: i.matricule }));
   const sortie = !!(full?.sortie_le || full?.motif_sortie);
@@ -183,7 +186,14 @@ export default function InscriptionDetail() {
 
             {/* Comme sur le site : dossier scolaire et relevé de compte */}
             <View className="flex-row gap-3">
-              <HeaderButton icon="document-text-outline" label="Dossier scolaire" onPress={openDossier} disabled={!eleveKey} />
+              {adminSchool && (
+                <HeaderButton
+                  icon="document-text-outline"
+                  label="Dossier scolaire"
+                  onPress={openDossier}
+                  disabled={!eleveKey}
+                />
+              )}
               <HeaderButton icon="receipt-outline" label="Relevé de compte" onPress={openReleve} />
             </View>
 

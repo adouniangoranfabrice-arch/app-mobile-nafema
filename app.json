@@ -44,7 +44,8 @@
           "photosPermission": "NAFEMA accède à vos photos pour ajouter la photo d'un élève.",
           "cameraPermission": "NAFEMA utilise l'appareil photo pour photographier un élève lors de son inscription."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
