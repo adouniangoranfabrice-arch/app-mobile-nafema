@@ -5,7 +5,6 @@ import {
   CREANCES,
   enRetard,
   PAIEMENTS,
-  PLANS,
   reste,
 } from "@/data/finances";
 import FixedHeader from "@/components/ui/FixedHeader";
@@ -415,7 +414,7 @@ function FinanceManagement() {
       <LinkRow
         icon="clipboard-outline"
         title="Plans"
-        summary={`${PLANS.length} plans`}
+        summary={superAdmin ? "Liste des plans d’abonnement" : "Choisir le plan de votre établissement"}
         onPress={() => router.push(href("plans"))}
       />
       <ExpandRow

@@ -24,7 +24,20 @@ export type PedagogyItem = {
   initials?: string; // à la place de l'icône
   /** Toucher la carte (ex. ouvrir le détail) : une flèche s’affiche à droite */
   onPress?: () => void;
+  /** Boutons-icônes sous la carte (voir, modifier, supprimer…) */
+  actions?: ItemAction[];
 };
+
+export type ItemAction = {
+  icon: keyof typeof Ionicons.glyphMap;
+  /** Lu par les lecteurs d’écran */
+  label: string;
+  /** danger : rouge (suppression) */
+  tone?: "default" | "primary" | "danger";
+  onPress: () => void;
+};
+
+const ACTION_COLORS = { default: "#1B2A41", primary: "#2B5EA8", danger: "#DC2626" };
 
 /** Une liste de l'espace enseignant : titre, recherche et ajout fixes, puis des cartes par pages de 20 */
 export default function PedagogyList({
@@ -139,12 +152,13 @@ export default function PedagogyList({
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <View className="w-full max-w-[640px] self-center px-5 pb-3">
+            <View className="overflow-hidden rounded-3xl bg-white shadow-sm">
             <Pressable
               onPress={item.onPress}
               disabled={!item.onPress}
               accessibilityRole={item.onPress ? "button" : undefined}
               accessibilityLabel={item.onPress ? `${item.title}, voir le détail` : undefined}
-              className="flex-row items-center gap-3 rounded-3xl bg-white p-4 shadow-sm active:opacity-80"
+              className="flex-row items-center gap-3 p-4 active:opacity-80"
             >
               {item.initials ? (
                 <View className="h-11 w-11 items-center justify-center rounded-full bg-soft">
@@ -189,10 +203,31 @@ export default function PedagogyList({
               {item.badge && (
                 <Badge label={item.badge.label} tone={item.badge.tone} />
               )}
-              {item.onPress && (
+              {item.onPress && !item.actions?.length && (
                 <Ionicons name="chevron-forward" size={18} color="#6B7A90" />
               )}
             </Pressable>
+            {!!item.actions?.length && (
+              <View className="flex-row justify-end gap-2 border-t border-line px-4 py-2.5">
+                {item.actions.map((a) => (
+                  <Pressable
+                    key={a.label}
+                    onPress={a.onPress}
+                    hitSlop={4}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${a.label} : ${item.title}`}
+                    className="h-9 w-9 items-center justify-center rounded-full bg-soft active:opacity-70"
+                  >
+                    <Ionicons
+                      name={a.icon}
+                      size={18}
+                      color={a.tone === "danger" ? ACTION_COLORS.danger : a.tone === "primary" ? ACTION_COLORS.primary : ACTION_COLORS.default}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            </View>
           </View>
         )}
         ListEmptyComponent={
