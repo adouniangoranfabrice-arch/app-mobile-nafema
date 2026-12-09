@@ -206,23 +206,10 @@ async function depotForm(input: DepotBody) {
 
 const multipart = { headers: { "Content-Type": "multipart/form-data" }, timeout: 60000 };
 
-/** Dépose une pièce du dossier : POST /eleves/{eleve}/dossier */
+/** Dépose une pièce du dossier : POST /eleves/{eleve}/dossier (sert aussi à remplacer le fichier d'une pièce) */
 export async function deposerPiece(eleve: string, input: DepotBody) {
   const { data } = await api.post<{ success?: boolean; message?: string }>(path(eleve), await depotForm(input), multipart);
   return okMessage(data, "Document déposé avec succès.");
-}
-
-/**
- * Remplace le fichier d'un document : PATCH /dossier-eleves/{document}.
- * Avec un fichier joint, on envoie un POST avec _method=PATCH (PHP ne lit pas un multipart en PATCH).
- */
-export async function remplacerDocument(doc: string, input: DepotBody) {
-  const form = await depotForm(input);
-  form.append("_method", "PATCH");
-  const { data } = await api.post<{ success?: boolean; message?: string }>(docPath(doc), form, multipart);
-  // En développement : ce que le serveur dit avoir enregistré (nom du fichier, statut…)
-  if (__DEV__) console.log("Remplacement : réponse", JSON.stringify(data));
-  return okMessage(data, "Document remplacé avec succès.");
 }
 
 /** « en_attente » → « En attente » */

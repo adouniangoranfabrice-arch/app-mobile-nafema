@@ -6,7 +6,6 @@ import {
   getDossier,
   Piece,
   rejeterDocument,
-  remplacerDocument,
   statutPiece,
   supprimerDocument,
   validerDocument,
@@ -272,12 +271,8 @@ export default function DossierScolaire() {
         annee={annee}
         onClose={() => setDepot(null)}
         onSave={async (input) => {
-          // Pièce qui a déjà un fichier : on le remplace (PUT /dossier-eleves/{document}), sinon dépôt
-          const existing = d?.pieces.find((p) => p.type === input.type)?.document;
-          const replace = existing?.public_key && existing.statut !== "non_depose";
-          const message = replace
-            ? await remplacerDocument(existing.public_key, input)
-            : await deposerPiece(eleve, input);
+          // Déposer comme remplacer : POST /eleves/{eleve}/dossier avec le type de la pièce
+          const message = await deposerPiece(eleve, input);
           load("refreshing", annee);
           return message;
         }}
