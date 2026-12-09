@@ -102,6 +102,8 @@ export default function InscriptionDetail() {
     ? (TYPES_PAIEMENT.find((t) => t.value === full.type_paiement.toLowerCase())?.label ?? humanize(full.type_paiement))
     : "";
   const creances = full?.creances ?? [];
+  const totalDu = creances.reduce((n, c) => n + c.montant, 0);
+  const totalPaye = creances.reduce((n, c) => n + c.paye, 0);
   const totalReste = creances.reduce((n, c) => n + c.reste, 0);
   const sortie = !!(full?.sortie_le || full?.motif_sortie);
 
@@ -158,7 +160,7 @@ export default function InscriptionDetail() {
                     {i.eleve_name || "Élève non renseigné"}
                   </Text>
                   <Text className="font-inter text-[13px] text-white/70">
-                    {[i.matricule, i.annee_name].filter(Boolean).join(" · ") || " "}
+                    {[i.matricule && `Matricule : ${i.matricule}`, i.annee_name].filter(Boolean).join(" · ") || " "}
                   </Text>
                 </View>
               </View>
@@ -184,7 +186,7 @@ export default function InscriptionDetail() {
               </Pressable>
             )}
 
-            <Section title="Élève">
+            <Section title="Identité de l'élève" icon="person-outline">
               <InfoRow icon="person-outline" label="Nom complet" value={i.eleve_name || "—"} />
               <InfoRow icon="barcode-outline" label="Matricule" value={show(i.matricule)} bordered />
               <InfoRow icon="male-female-outline" label="Sexe" value={show(sexe)} bordered />
@@ -198,45 +200,21 @@ export default function InscriptionDetail() {
               <InfoRow icon="call-outline" label="Téléphone" value={show(full?.eleve_phone)} bordered />
             </Section>
 
-            <Section title="Scolarité">
+            <Section title="Scolarité" icon="school-outline">
               <InfoRow icon="calendar-outline" label="Année scolaire" value={show(i.annee_name)} />
-              <InfoRow icon="arrow-undo-outline" label="Niveau précédent" value={show(full?.niveau_precedent)} bordered />
-              <InfoRow icon="layers-outline" label="Niveau actuel" value={show(i.niveau_name)} bordered />
               <InfoRow
                 icon="school-outline"
                 label="Classe"
                 value={loading && !full ? null : i.classe_name || "Non attribuée"}
                 bordered
               />
-              <InfoRow icon="repeat-outline" label="Redoublant" value={i.redoublant ? "Oui" : "Non"} bordered />
-              <InfoRow
-                icon="ribbon-outline"
-                label="Décision fin d'année"
-                value={show(full?.decision_fin_annee)}
-                bordered
-              />
-            </Section>
-
-            <Section title="Inscription">
-              <InfoRow icon="swap-horizontal-outline" label="Type" value={i.type ? typeLabel(i.type) : "—"} />
+              <InfoRow icon="swap-horizontal-outline" label="Type" value={i.type ? typeLabel(i.type) : "—"} bordered />
               <InfoRow icon="flag-outline" label="Statut" value={show(i.statut ? humanize(i.statut) : "")} bordered />
-              <InfoRow
-                icon="checkmark-done-outline"
-                label="Inscrit le"
-                value={loading && !full ? null : when(full?.date ?? params.date ?? "") || "—"}
-                bordered
-              />
-              <InfoRow icon="add-circle-outline" label="Créée le" value={show(when(full?.cree_le ?? ""))} bordered />
-              {!!full?.modifie_le && full.modifie_le !== full.cree_le && (
-                <InfoRow icon="create-outline" label="Modifiée le" value={when(full.modifie_le)} bordered />
-              )}
-            </Section>
-
-            <Section title="Statut et paiement">
               <InfoRow
                 icon="bookmark-outline"
                 label="Affectation"
                 value={show(full?.affectation ? affectationLabel(full.affectation) : "")}
+                bordered
               />
               <InfoRow
                 icon="wallet-outline"
@@ -245,25 +223,46 @@ export default function InscriptionDetail() {
                 bordered
               />
               <InfoRow icon="card-outline" label="Mode de paiement" value={show(paiement)} bordered />
+              <InfoRow icon="repeat-outline" label="Redoublant" value={i.redoublant ? "Oui" : "Non"} bordered />
+            </Section>
+
+            <Section title="Suivi" icon="calendar-outline">
+              <InfoRow
+                icon="checkmark-done-outline"
+                label="Date d'inscription"
+                value={loading && !full ? null : when(full?.date ?? params.date ?? "") || "—"}
+              />
+              <InfoRow
+                icon="ribbon-outline"
+                label="Décision fin d'année"
+                value={show(full?.decision_fin_annee)}
+                bordered
+              />
             </Section>
 
             {sortie && (
-              <Section title="Sortie">
+              <Section title="Sortie" icon="exit-outline">
                 <InfoRow icon="exit-outline" label="Sorti le" value={when(full?.sortie_le ?? "") || "—"} />
                 <InfoRow icon="chatbox-ellipses-outline" label="Motif" value={full?.motif_sortie || "—"} bordered />
               </Section>
             )}
 
             {/* Créances : les frais dus par l'élève pour cette inscription */}
-            <Section title={creances.length ? `Créances · reste ${money(totalReste)}` : "Créances"}>
+            <Section title={`Créances (${creances.length})`} icon="receipt-outline">
+              {/* Totaux, comme sur le site : total dû, payé, restant */}
+              <View className="flex-row border-b border-line py-3">
+                <Total label="Total dû" value={money(totalDu)} className="text-ink" />
+                <Total label="Payé" value={money(totalPaye)} className="text-green-700" />
+                <Total label="Restant" value={money(totalReste)} className="text-red-600" />
+              </View>
               {loading && !full ? (
                 <View className="py-4">
                   <Skeleton width="100%" height={16} />
                 </View>
               ) : creances.length === 0 ? (
                 <View className="flex-row items-center gap-3 py-4">
-                  <Ionicons name="checkmark-circle-outline" size={20} color="#16A34A" />
-                  <Text className="flex-1 font-inter text-[14px] text-muted">Aucune créance pour cette inscription.</Text>
+                  <Ionicons name="alert-circle-outline" size={20} color="#9AA7B8" />
+                  <Text className="flex-1 font-inter text-[14px] text-muted">Aucune créance enregistrée pour cette inscription.</Text>
                 </View>
               ) : (
                 creances.map((c, n) => (
@@ -299,11 +298,25 @@ export default function InscriptionDetail() {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, icon, children }: { title: string; icon: IconName; children: ReactNode }) {
   return (
     <View className="gap-2">
-      <Text className="px-1 font-inter-bold text-[12px] uppercase tracking-wider text-primary">{title}</Text>
+      <View className="flex-row items-center gap-2 px-1">
+        <Ionicons name={icon} size={16} color="#2B5EA8" />
+        <Text className="font-inter-bold text-[12px] uppercase tracking-wider text-primary">{title}</Text>
+      </View>
       <View className="rounded-3xl bg-white px-4 shadow-sm">{children}</View>
+    </View>
+  );
+}
+
+function Total({ label, value, className }: { label: string; value: string; className: string }) {
+  return (
+    <View className="flex-1 items-center gap-0.5">
+      <Text className="font-inter text-xs text-muted">{label}</Text>
+      <Text numberOfLines={1} className={`font-inter-bold text-[14px] ${className}`}>
+        {value}
+      </Text>
     </View>
   );
 }
