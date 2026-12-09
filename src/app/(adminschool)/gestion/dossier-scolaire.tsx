@@ -359,6 +359,7 @@ function PieceGroup({
           const doc = p.document;
           const statut = doc?.statut || (p.fourni ? "en_attente" : "non_depose");
           const hasFile = !!doc?.public_key && statut !== "non_depose";
+          const working = !!busy && busy === doc?.public_key;
           return (
             <View key={p.type} className={`gap-2 py-3.5 ${n > 0 ? "border-t border-line" : ""}`}>
               <View className="flex-row items-start gap-3">
@@ -385,39 +386,50 @@ function PieceGroup({
                   )}
                 </View>
               </View>
-              {/* Fichier déposé : aperçu, valider, rejeter, remplacer, supprimer ; sinon : déposer */}
-              <View className="flex-row flex-wrap items-center justify-end gap-2">
-                {busy && busy === doc?.public_key && <ActivityIndicator size="small" color="#2B5EA8" />}
-                {doc && hasFile && (
-                  <ActionChip icon="eye-outline" label="Aperçu" onPress={() => actions.apercu(doc)} />
-                )}
-                {doc && hasFile && canValidate && statut === "en_attente" && (
-                  <>
-                    <ActionChip icon="checkmark" label="Valider" tone="green" onPress={() => actions.valider(doc)} disabled={!!busy} />
-                    <ActionChip icon="close" label="Rejeter" onPress={() => actions.rejeter(p)} disabled={!!busy} />
-                  </>
-                )}
-                {canDepose && (
-                  <ActionChip
-                    icon="cloud-upload-outline"
-                    label={hasFile ? "Remplacer" : "Déposer"}
-                    tone={hasFile ? "default" : "dark"}
-                    onPress={() => onDepose(p.type)}
-                  />
-                )}
-                {doc && hasFile && canDelete && (
-                  <Pressable
-                    onPress={() => actions.supprimer(p, doc)}
-                    disabled={!!busy}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Supprimer : ${p.label}`}
-                    className="h-9 w-9 items-center justify-center rounded-xl active:opacity-60"
-                  >
-                    <Ionicons name="trash-outline" size={18} color="#DC2626" />
-                  </Pressable>
-                )}
-              </View>
+              {/* Fichier déposé : aperçu, valider, rejeter, remplacer, supprimer ; sinon : déposer.
+                  Boutons de même largeur, trois par ligne au plus : la dernière ligne se partage la largeur */}
+              {working ? (
+                <View className="flex-row items-center justify-center gap-2 py-2">
+                  <ActivityIndicator size="small" color="#2B5EA8" />
+                  <Text className="font-inter text-[13px] text-muted">Traitement…</Text>
+                </View>
+              ) : (
+                <View className="flex-row flex-wrap gap-2">
+                  {doc && hasFile && (
+                    <ActionChip icon="eye-outline" label="Aperçu" onPress={() => actions.apercu(doc)} />
+                  )}
+                  {doc && hasFile && canValidate && statut === "en_attente" && (
+                    <>
+                      <ActionChip
+                        icon="checkmark"
+                        label="Valider"
+                        tone="green"
+                        onPress={() => actions.valider(doc)}
+                        disabled={!!busy}
+                      />
+                      <ActionChip icon="close" label="Rejeter" onPress={() => actions.rejeter(p)} disabled={!!busy} />
+                    </>
+                  )}
+                  {canDepose && (
+                    <ActionChip
+                      icon="cloud-upload-outline"
+                      label={hasFile ? "Remplacer" : "Déposer"}
+                      tone={hasFile ? "default" : "dark"}
+                      onPress={() => onDepose(p.type)}
+                      disabled={!!busy}
+                    />
+                  )}
+                  {doc && hasFile && canDelete && (
+                    <ActionChip
+                      icon="trash-outline"
+                      label="Supprimer"
+                      tone="danger"
+                      onPress={() => actions.supprimer(p, doc)}
+                      disabled={!!busy}
+                    />
+                  )}
+                </View>
+              )}
             </View>
           );
         })}
@@ -437,6 +449,7 @@ const CHIP = {
   default: { box: "border border-line bg-white", text: "text-ink", icon: "#1B2A41" },
   green: { box: "bg-green-600", text: "text-white", icon: "#FFFFFF" },
   dark: { box: "bg-[#1B2A41]", text: "text-white", icon: "#FFFFFF" },
+  danger: { box: "border border-red-200 bg-red-50", text: "text-red-600", icon: "#DC2626" },
 };
 
 function ActionChip({
@@ -459,10 +472,12 @@ function ActionChip({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className={`flex-row items-center gap-1.5 rounded-xl px-3 py-2 active:opacity-70 ${t.box} ${disabled ? "opacity-50" : ""}`}
+      className={`min-w-[30%] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 active:opacity-70 ${t.box} ${disabled ? "opacity-50" : ""}`}
     >
       <Ionicons name={icon} size={16} color={t.icon} />
-      <Text className={`font-inter-semibold text-[13px] ${t.text}`}>{label}</Text>
+      <Text numberOfLines={1} className={`font-inter-semibold text-[13px] ${t.text}`}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
