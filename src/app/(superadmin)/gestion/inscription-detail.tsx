@@ -8,6 +8,7 @@ import {
   typeLabel,
 } from "@/api/inscriptions";
 import FixedHeader from "@/components/ui/FixedHeader";
+import { useGestion } from "@/hooks/use-gestion";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { fromISO } from "@/organisation/helpers";
 import { Badge } from "@/organisation/ui";
@@ -32,7 +33,8 @@ type Params = Record<
   | "type"
   | "statut"
   | "date"
-  | "est_redoublant",
+  | "est_redoublant"
+  | "eleve_key",
   string
 >;
 
@@ -55,6 +57,7 @@ const when = (raw: string) => (raw ? formatDateTime(raw) || raw : "");
 export default function InscriptionDetail() {
   const params = useLocalSearchParams<Params>();
   const router = useRouter();
+  const { href } = useGestion();
   const [full, setFull] = useState<Detail | null>(null);
   const [status, setStatus] = useState<"loading" | "refreshing" | "idle" | "failed">(
     params.public_key ? "loading" : "failed",
@@ -105,6 +108,11 @@ export default function InscriptionDetail() {
   const totalDu = creances.reduce((n, c) => n + c.montant, 0);
   const totalPaye = creances.reduce((n, c) => n + c.paye, 0);
   const totalReste = creances.reduce((n, c) => n + c.reste, 0);
+  const eleveKey = full?.eleve_key || params.eleve_key || "";
+  // Dossier scolaire : la fiche de l'élève ; relevé de compte : ses créances, payé et restant
+  const openDossier = () => router.push(href("eleves-detail", { public_key: eleveKey, name: i.eleve_name }));
+  const openReleve = () =>
+    router.push(href("releve-compte", { public_key: params.public_key, eleve_name: i.eleve_name, matricule: i.matricule }));
   const sortie = !!(full?.sortie_le || full?.motif_sortie);
 
   return (
@@ -171,6 +179,12 @@ export default function InscriptionDetail() {
                 {!!i.statut && <Badge label={humanize(i.statut)} tone="slate" />}
                 {i.redoublant && <Badge label="Redoublant" tone="amber" />}
               </View>
+            </View>
+
+            {/* Comme sur le site : dossier scolaire et relevé de compte */}
+            <View className="flex-row gap-3">
+              <HeaderButton icon="document-text-outline" label="Dossier scolaire" onPress={openDossier} disabled={!eleveKey} />
+              <HeaderButton icon="receipt-outline" label="Relevé de compte" onPress={openReleve} />
             </View>
 
             {/* Le détail n'a pas pu être chargé : on le dit, les données de la liste restent affichées */}
@@ -307,6 +321,33 @@ function Section({ title, icon, children }: { title: string; icon: IconName; chi
       </View>
       <View className="rounded-3xl bg-white px-4 shadow-sm">{children}</View>
     </View>
+  );
+}
+
+function HeaderButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className={`flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-line bg-white px-3 py-3 active:opacity-70 ${disabled ? "opacity-50" : ""}`}
+    >
+      <Ionicons name={icon} size={18} color="#1B2A41" />
+      <Text numberOfLines={1} className="font-inter-semibold text-[14px] text-ink">
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 

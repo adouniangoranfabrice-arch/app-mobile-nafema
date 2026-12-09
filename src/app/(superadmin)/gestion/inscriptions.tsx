@@ -102,6 +102,7 @@ export default function Inscriptions() {
         affectation: i.affectation,
         regime: i.regime,
         decision_fin_annee: i.decision_fin_annee,
+        eleve_key: i.eleve_key,
       }),
     );
 
