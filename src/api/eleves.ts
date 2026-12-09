@@ -29,6 +29,17 @@ export type Eleve = {
   ancien_ecole: string;
   photo: string;
   active: boolean;
+  /* Inscription de l'élève (GET /eleves renvoie une ligne par inscription) ; "" si absente */
+  inscription_key: string;
+  annee_name: string;
+  annee_key: string;
+  /** nouvelle | reinscription */
+  type: string;
+  /** en_attente_paiement, inscrit… */
+  statut: string;
+  /** AAAA-MM-JJ */
+  inscrit_le: string;
+  redoublant: boolean;
 };
 
 type Text = string | number | null | undefined;
@@ -66,6 +77,18 @@ type RawEleve = {
   etab_name?: string;
   etablissement?: { public_key?: string; name?: string } | string | null;
   etablissement_public_key?: string;
+  /* Format actuel : une ligne par inscription */
+  eleve_public_key?: string | null;
+  eleve_matricule?: string | null;
+  eleve_nom?: string | null;
+  eleve_prenoms?: string | null;
+  annee_public_key?: string | null;
+  annee_libelle?: string | null;
+  classe_public_key?: string | null;
+  inscrit_le?: string | null;
+  type_inscrip?: string | null;
+  status?: string | null;
+  redouble?: boolean | number | string | null;
 };
 
 const txt = (v: Text) => (v === null || v === undefined ? "" : String(v).trim());
@@ -74,11 +97,13 @@ function toEleve(e: RawEleve): Eleve {
   // « KOUASSI Aya » : on sépare nom et prénoms si seul le nom complet est donné
   const [first, ...rest] = (e.full_name ?? "").trim().split(/\s+/);
   const etab = typeof e.etablissement === "object" && e.etablissement ? e.etablissement : null;
+  // Ligne d'inscription : la clé de l'élève est eleve_public_key, public_key est celle de l'inscription
+  const row = !!e.eleve_public_key;
   return {
-    public_key: e.public_key ?? e.pubkey ?? String(e.id ?? ""),
-    nom: txt(e.name ?? e.nom ?? first),
-    prenoms: txt(e.firstname ?? e.prenoms ?? rest.join(" ")),
-    matricule: txt(e.numero_matricule ?? e.matricule ?? e.matricule_national),
+    public_key: (row ? e.eleve_public_key : null) ?? e.public_key ?? e.pubkey ?? String(e.id ?? ""),
+    nom: txt(e.eleve_nom ?? e.name ?? e.nom ?? first),
+    prenoms: txt(e.eleve_prenoms ?? e.firstname ?? e.prenoms ?? rest.join(" ")),
+    matricule: txt(e.eleve_matricule ?? e.numero_matricule ?? e.matricule ?? e.matricule_national),
     classe_name: txt(e.classe_name),
     niveau_name: txt(e.niveau_name),
     gender: txt(e.gender ?? e.sexe).toUpperCase().slice(0, 1),
@@ -98,6 +123,13 @@ function toEleve(e: RawEleve): Eleve {
     photo: txt(e.photo),
     // Absent : actif par défaut
     active: e.is_active === undefined || e.is_active === null ? true : [true, 1, "1", "true"].includes(e.is_active),
+    inscription_key: row ? txt(e.public_key) : "",
+    annee_name: txt(e.annee_libelle),
+    annee_key: txt(e.annee_public_key),
+    type: txt(e.type_inscrip),
+    statut: txt(e.status),
+    inscrit_le: txt(e.inscrit_le),
+    redoublant: [true, 1, "1", "true"].includes(e.redouble ?? 0),
   };
 }
 
@@ -106,7 +138,11 @@ let last: Eleve[] = [];
 
 /** Tous les élèves, page après page : la recherche se fait dans l'application */
 export async function getAllEleves() {
-  const raw = await fetchAllPages<RawEleve>("/eleves", (e) => toEleve(e).public_key);
+  // Une ligne par inscription : la clé de l'inscription évite de fusionner deux années du même élève
+  const raw = await fetchAllPages<RawEleve>("/eleves", (e) => {
+    const x = toEleve(e);
+    return x.inscription_key || x.public_key;
+  });
   if (__DEV__ && raw[0]) console.log("Élève reçu (exemple) :", raw[0]); // pour caler les champs
   last = raw.map(toEleve);
   return last;

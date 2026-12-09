@@ -1,5 +1,6 @@
 import { getMe } from "@/api/auth";
-import { Eleve, genderLabel, getAllEleves } from "@/api/eleves";
+import { Eleve, getAllEleves } from "@/api/eleves";
+import { humanize, typeLabel } from "@/api/inscriptions";
 import FilterChips from "@/components/ui/FilterChips";
 import FixedHeader from "@/components/ui/FixedHeader";
 import PagedHint from "@/components/ui/PagedHint";
@@ -19,7 +20,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native"
 const plural = (n: number) => (n > 1 ? "s" : "");
 const fullName = (e: Eleve) => `${e.nom} ${e.prenoms}`.trim() || "Élève sans nom";
 
-/** Élèves : GET /eleves (nom, sexe, naissance, matricule national, ville, téléphone, nationalité) */
+/** Élèves : GET /eleves, une ligne par inscription (matricule, élève, classe, année, type, statut, date, redoublant) */
 export default function Eleves() {
   const router = useRouter();
   const { href } = useGestion();
@@ -34,27 +35,45 @@ export default function Eleves() {
   });
 
   const [query, setQuery] = useState("");
+  // Filtre par année scolaire, comme le sélecteur du site
   const [filter, setFilter] = useState("all");
+  const annees = useMemo(
+    () => [...new Set(eleves.map((e) => e.annee_name).filter(Boolean))].sort().reverse(),
+    [eleves],
+  );
 
-  const activeCount = eleves.filter((e) => e.active).length;
-
-  // Recherche par nom, prénoms, matricules ou téléphone
+  // Recherche par nom, prénoms ou matricule
   const visible = useMemo(() => {
     const q = normalize(query);
     return [...eleves]
       .sort((a, b) => fullName(a).localeCompare(fullName(b), "fr"))
       .filter((e) => {
-        if (filter === "active" && !e.active) return false;
-        if (filter === "inactive" && e.active) return false;
+        if (filter !== "all" && e.annee_name !== filter) return false;
         if (!q) return true;
-        return normalize(`${e.nom} ${e.prenoms} ${e.matricule} ${e.national_mat} ${e.phone}`).includes(q);
+        return normalize(`${e.nom} ${e.prenoms} ${e.matricule}`).includes(q);
       });
   }, [eleves, query, filter]);
 
   const { shown, scrollProps } = usePaged(visible, `${query}|${filter}`);
 
+  // Voir : la fiche de l'inscription (identité, scolarité, créances, dossier), sinon la fiche de l'élève
   const openDetail = (e: Eleve) =>
-    router.push(href("eleves-detail", { public_key: e.public_key, name: fullName(e) }));
+    router.push(
+      e.inscription_key
+        ? href("inscription-detail", {
+            public_key: e.inscription_key,
+            eleve_key: e.public_key,
+            eleve_name: fullName(e),
+            matricule: e.matricule,
+            classe_name: e.classe_name,
+            annee_name: e.annee_name,
+            type: e.type,
+            statut: e.statut,
+            date: e.inscrit_le,
+            est_redoublant: e.redoublant ? "1" : "0",
+          })
+        : href("eleves-detail", { public_key: e.public_key, name: fullName(e) }),
+    );
 
   return (
     <View className="flex-1 bg-page">
@@ -76,21 +95,22 @@ export default function Eleves() {
             <Text className="font-inter text-[13px] text-muted">
               {status === "loading"
                 ? "Chargement…"
-                : `${visible.length} élève${plural(visible.length)} affiché${plural(visible.length)}`}
+                : `${visible.length} inscription${plural(visible.length)} affichée${plural(visible.length)}`}
             </Text>
           </View>
         </View>
 
-        <SearchBar value={query} onChangeText={setQuery} placeholder="Rechercher par nom ou prénom…" />
-        <FilterChips
-          selected={filter}
-          onSelect={setFilter}
-          chips={[
-            { key: "all", label: "Tous", count: eleves.length },
-            { key: "active", label: "Actifs", count: activeCount },
-            { key: "inactive", label: "Inactifs", count: eleves.length - activeCount },
-          ]}
-        />
+        <SearchBar value={query} onChangeText={setQuery} placeholder="Rechercher par nom, prénom ou matricule…" />
+        {annees.length > 0 && (
+          <FilterChips
+            selected={filter}
+            onSelect={setFilter}
+            chips={[
+              { key: "all", label: "Toutes les années", count: eleves.length },
+              ...annees.map((a) => ({ key: a, label: a, count: eleves.filter((e) => e.annee_name === a).length })),
+            ]}
+          />
+        )}
       </FixedHeader>
 
       <ScrollView
@@ -125,7 +145,9 @@ export default function Eleves() {
               </Text>
             </View>
           ) : (
-            shown.map((e) => <EleveCard key={e.public_key} eleve={e} onPress={() => openDetail(e)} />)
+            shown.map((e) => (
+              <EleveCard key={e.inscription_key || e.public_key} eleve={e} onPress={() => openDetail(e)} />
+            ))
           )}
 
           {status === "idle" && <PagedHint shown={shown.length} total={visible.length} />}
@@ -135,9 +157,8 @@ export default function Eleves() {
   );
 }
 
-/** Une ligne du tableau du site, en carte : nom, sexe, naissance, matricule national, ville, téléphone, nationalité */
+/** Une ligne du tableau du site, en carte : matricule, élève, classe, année, type, statut, date, redoublant */
 function EleveCard({ eleve: e, onPress }: { eleve: Eleve; onPress: () => void }) {
-  const naissance = e.birth_day ? `${e.birth_day}${e.birth_of ? ` à ${e.birth_of}` : ""}` : "—";
   return (
     <Pressable
       onPress={onPress}
@@ -157,27 +178,31 @@ function EleveCard({ eleve: e, onPress }: { eleve: Eleve; onPress: () => void })
             {e.matricule || "Sans matricule"}
           </Text>
         </View>
-        <View className={`rounded-full px-3 py-1 ${e.gender ? "bg-ink" : "bg-slate-100"}`}>
-          <Text className={`font-inter-semibold text-xs ${e.gender ? "text-white" : "text-muted"}`}>
-            {genderLabel(e.gender)}
-          </Text>
-        </View>
+        {!!e.type && (
+          <View className="rounded-full border border-line px-3 py-1">
+            <Text className="font-inter-semibold text-xs text-ink">{typeLabel(e.type.toUpperCase())}</Text>
+          </View>
+        )}
       </View>
+
+      {!!e.statut && (
+        <View className="self-start rounded-full bg-slate-100 px-3 py-1">
+          <Text className="font-inter-semibold text-xs text-muted">{humanize(e.statut)}</Text>
+        </View>
+      )}
 
       <View className="h-px bg-line" />
 
       <View className="flex-row flex-wrap gap-y-2">
-        <Info label="Naissance" value={naissance} />
-        <Info label="Matricule national" value={e.national_mat || "—"} />
-        <Info label="Ville" value={e.city || "—"} />
-        <Info label="Téléphone" value={e.phone || "—"} />
-        <Info label="Nationalité" value={e.nationality || "—"} />
-        <Info label="Statut" value={e.active ? "Actif" : "Inactif"} />
+        <Info label="Classe" value={e.classe_name || "Non attribuée"} />
+        <Info label="Année scolaire" value={e.annee_name || "—"} />
+        <Info label="Date d'inscription" value={e.inscrit_le || "—"} />
+        <Info label="Redoublant" value={e.redoublant ? "Oui" : "Non"} />
       </View>
 
       <View className="flex-row items-center justify-end gap-1">
-        <Text className="font-inter-semibold text-[13px] text-primary">Voir la fiche</Text>
-        <Ionicons name="chevron-forward" size={16} color="#2B5EA8" />
+        <Ionicons name="eye-outline" size={16} color="#2B5EA8" />
+        <Text className="font-inter-semibold text-[13px] text-primary">Voir</Text>
       </View>
     </Pressable>
   );
