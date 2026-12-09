@@ -373,25 +373,31 @@ function FinanceManagement() {
   const retard = creances.filter((c) => enRetard(c));
   const abonnements = mine(ABONNEMENTS);
   const actifs = abonnements.filter((a) => abonnementActif(a));
+  // Super admin : seulement Créances, Plans et Abonnements ; l’admin école garde aussi Frais et Paiements
+  const superAdmin = useSegments()[0] === "(superadmin)";
 
   return (
     <AccordionCard
       icon="cash-outline"
       title="Finances & abonnements"
-      subtitle="Frais, paiements, créances, plans, abonnements"
+      subtitle={superAdmin ? "Créances, plans, abonnements" : "Frais, paiements, créances, plans, abonnements"}
     >
-      <LinkRow
-        icon="cash-outline"
-        title="Frais"
-        summary="Liste des frais"
-        onPress={() => router.push(href("frais"))}
-      />
-      <LinkRow
-        icon="card-outline"
-        title="Paiements"
-        summary={`${paiements.length} paiement${plural(paiements.length)}`}
-        onPress={() => router.push(href("paiements"))}
-      />
+      {!superAdmin && (
+        <LinkRow
+          icon="cash-outline"
+          title="Frais"
+          summary="Liste des frais"
+          onPress={() => router.push(href("frais"))}
+        />
+      )}
+      {!superAdmin && (
+        <LinkRow
+          icon="card-outline"
+          title="Paiements"
+          summary={`${paiements.length} paiement${plural(paiements.length)}`}
+          onPress={() => router.push(href("paiements"))}
+        />
+      )}
       <ExpandRow
         icon="wallet-outline"
         title="Créances"
