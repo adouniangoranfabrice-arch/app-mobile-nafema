@@ -56,24 +56,9 @@ export default function Eleves() {
 
   const { shown, scrollProps } = usePaged(visible, `${query}|${filter}`);
 
-  // Voir : la fiche de l'inscription (identité, scolarité, créances, dossier), sinon la fiche de l'élève
+  // Voir : la fiche de l'élève (identité, contact, tuteurs), avec ses boutons Dossier scolaire et Inscriptions
   const openDetail = (e: Eleve) =>
-    router.push(
-      e.inscription_key
-        ? href("inscription-detail", {
-            public_key: e.inscription_key,
-            eleve_key: e.public_key,
-            eleve_name: fullName(e),
-            matricule: e.matricule,
-            classe_name: e.classe_name,
-            annee_name: e.annee_name,
-            type: e.type,
-            statut: e.statut,
-            date: e.inscrit_le,
-            est_redoublant: e.redoublant ? "1" : "0",
-          })
-        : href("eleves-detail", { public_key: e.public_key, name: fullName(e) }),
-    );
+    router.push(href("eleves-detail", { public_key: e.public_key, name: fullName(e) }));
 
   return (
     <View className="flex-1 bg-page">

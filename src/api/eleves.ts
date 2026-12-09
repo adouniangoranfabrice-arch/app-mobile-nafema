@@ -1,5 +1,17 @@
-import { api } from "@/api/client";
+import { api, okMessage } from "@/api/client";
 import { fetchAllPages } from "@/api/pages";
+
+/** Un tuteur / parent de l'élève (fiche élève) */
+export type Tuteur = {
+  public_key: string;
+  name: string;
+  /** PERE | MERE | TUTEUR… */
+  lien: string;
+  phone: string;
+  profession: string;
+  payeur: boolean;
+  contact_urgent: boolean;
+};
 
 /** Un élève tel que l'application l'utilise */
 export type Eleve = {
@@ -40,6 +52,8 @@ export type Eleve = {
   /** AAAA-MM-JJ */
   inscrit_le: string;
   redoublant: boolean;
+  /** Fiche détaillée (GET /eleves/{eleve}) ; vide dans la liste */
+  tuteurs: Tuteur[];
 };
 
 type Text = string | number | null | undefined;
@@ -89,9 +103,36 @@ type RawEleve = {
   type_inscrip?: string | null;
   status?: string | null;
   redouble?: boolean | number | string | null;
+  etablissement_name?: string | null;
+  tuteurs?: unknown[] | null;
 };
 
 const txt = (v: Text) => (v === null || v === undefined ? "" : String(v).trim());
+const yes = (v: unknown) => v === true || v === 1 || v === "1" || v === "true";
+
+/** Un tuteur, quel que soit le nom des champs (à plat, ou dans un objet tuteur / pivot) */
+function toTuteur(t: unknown): Tuteur | null {
+  if (!t || typeof t !== "object") return null;
+  const r = t as Record<string, unknown>;
+  const inner = (r.tuteur && typeof r.tuteur === "object" ? r.tuteur : {}) as Record<string, unknown>;
+  const pivot = (r.pivot && typeof r.pivot === "object" ? r.pivot : {}) as Record<string, unknown>;
+  const get = (...keys: string[]) => {
+    for (const k of keys) for (const o of [r, inner, pivot]) if (o[k] !== undefined && o[k] !== null) return o[k];
+    return undefined;
+  };
+  const name = [txt(get("name", "nom", "tuteur_nom") as Text), txt(get("firstname", "prenoms", "tuteur_prenoms") as Text)]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    public_key: txt(get("public_key", "tuteur_public_key", "pubkey") as Text),
+    name: name || txt(get("full_name", "nom_complet") as Text),
+    lien: txt(get("type_parent", "lien", "lien_parente", "relation") as Text).toUpperCase(),
+    phone: txt(get("phone", "telephone", "phone1", "contact") as Text),
+    profession: txt(get("profession", "tuteur_profession") as Text),
+    payeur: yes(get("payeur", "resp_financier", "responsable_financier")),
+    contact_urgent: yes(get("contact_urgent", "contact_urgence")),
+  };
+}
 
 function toEleve(e: RawEleve): Eleve {
   // « KOUASSI Aya » : on sépare nom et prénoms si seul le nom complet est donné
@@ -107,7 +148,8 @@ function toEleve(e: RawEleve): Eleve {
     classe_name: txt(e.classe_name),
     niveau_name: txt(e.niveau_name),
     gender: txt(e.gender ?? e.sexe).toUpperCase().slice(0, 1),
-    etab_name: e.etab_name || (typeof e.etablissement === "string" ? e.etablissement : (etab?.name ?? "")),
+    etab_name:
+      e.etab_name || e.etablissement_name || (typeof e.etablissement === "string" ? e.etablissement : (etab?.name ?? "")),
     etab_key: e.etablissement_public_key ?? etab?.public_key ?? "",
     national_mat: txt(e.national_mat ?? e.matricule_national),
     birth_day: txt(e.birth_day),
@@ -130,6 +172,7 @@ function toEleve(e: RawEleve): Eleve {
     statut: txt(e.status),
     inscrit_le: txt(e.inscrit_le),
     redoublant: [true, 1, "1", "true"].includes(e.redouble ?? 0),
+    tuteurs: (Array.isArray(e.tuteurs) ? e.tuteurs : []).map(toTuteur).filter((t): t is Tuteur => !!t && !!t.name),
   };
 }
 
@@ -162,6 +205,42 @@ export async function getEleve(publicKey: string): Promise<Eleve> {
   const known = last.find((e) => e.public_key === publicKey) ?? (await getAllEleves()).find((e) => e.public_key === publicKey);
   if (!known) throw new Error("Élève introuvable");
   return known;
+}
+
+/** Corps de PUT /eleves/{eleve} (mêmes noms que la fiche) */
+export type EleveUpdate = {
+  name: string;
+  firstname: string;
+  gender: string; // M | F
+  birth_day: string; // AAAA-MM-JJ
+  birth_of: string;
+  nationality: string;
+  national_mat: string;
+  numero_extrait: string;
+  phone: string;
+  residence: string;
+  city: string;
+  groupe_sang: string;
+  ancien_ecole: string;
+  observat_medic: string;
+};
+
+/** Modifier un élève : PUT /eleves/{eleve} (champs vides envoyés à null) */
+export async function updateEleve(publicKey: string, input: EleveUpdate) {
+  const body = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, v === "" ? null : v]));
+  const { data } = await api.put<{ success?: boolean; message?: string }>(
+    `/eleves/${encodeURIComponent(publicKey)}`,
+    body,
+  );
+  // La liste en mémoire n'est plus à jour : elle sera relue
+  last = [];
+  return okMessage(data, "Élève modifié avec succès.");
+}
+
+/** Les inscriptions d'un élève (lignes de GET /eleves), la plus récente d'abord */
+export async function inscriptionsOf(publicKey: string) {
+  const rows = (last.length ? last : await getAllEleves()).filter((e) => e.public_key === publicKey && e.inscription_key);
+  return rows.sort((a, b) => b.annee_name.localeCompare(a.annee_name) || b.inscrit_le.localeCompare(a.inscrit_le));
 }
 
 /** « KOUASSI Aya Marie · 07055027R · 5e A » */
