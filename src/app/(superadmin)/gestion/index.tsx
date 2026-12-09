@@ -505,6 +505,18 @@ function OrganisationManagement() {
           );
         }
         // Super admin : les liens établissement ↔ cycle de la base (GET /etablissement-cycles)
+        // Super admin : les matières de la base (GET /matieres)
+        if (key === "matieres" && superAdmin) {
+          return (
+            <LinkRow
+              key={key}
+              icon={config.icon}
+              title={config.title}
+              summary="Liste des matières"
+              onPress={() => router.push(href("matieres"))}
+            />
+          );
+        }
         if (key === "etablissementsCycles" && superAdmin) {
           return (
             <LinkRow

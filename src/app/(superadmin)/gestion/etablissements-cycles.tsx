@@ -1,15 +1,15 @@
-import { apiErrorMessage } from "@/api/client";
 import { EtablissementCycle, getEtablissementCyclesPage } from "@/api/etablissementCycles";
 import FixedHeader from "@/components/ui/FixedHeader";
 import PageBar from "@/components/ui/PageBar";
 import SearchBar from "@/components/ui/SearchBar";
 import { SkeletonList } from "@/components/ui/Skeleton";
+import { useCursorPages } from "@/hooks/use-cursor-pages";
 import { useTheme } from "@/theme/theme";
 import { normalize } from "@/utils/text";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
 const plural = (n: number) => (n > 1 ? "s" : "");
@@ -20,48 +20,13 @@ export default function EtablissementsCycles() {
   const { colors } = useTheme();
   const listRef = useRef<FlatList<EtablissementCycle>>(null);
 
-  const [items, setItems] = useState<EtablissementCycle[]>([]);
-  const [page, setPage] = useState(1);
-  const [nextQuery, setNextQuery] = useState<string | null>(null);
-  const [prevQuery, setPrevQuery] = useState<string | null>(null);
-  const [status, setStatus] = useState<"loading" | "paging" | "refreshing" | "idle" | "failed">("loading");
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState(""); // recherche envoyée au serveur (après une courte pause)
-  const lastRequest = useRef(0);
+  const list = useCursorPages(getEtablissementCyclesPage);
+  const { items, page, status, error, query, setQuery } = list;
 
-  const load = useCallback(
-    async (cursor: string | null, nextPage: number, mode: "loading" | "paging" | "refreshing") => {
-      const request = ++lastRequest.current;
-      setStatus(mode);
-      try {
-        const r = await getEtablissementCyclesPage(cursor, search);
-        if (request !== lastRequest.current) return;
-        setItems(r.items);
-        setNextQuery(r.nextQuery);
-        setPrevQuery(r.prevQuery);
-        setPage(nextPage);
-        setStatus("idle");
-        listRef.current?.scrollToOffset({ offset: 0, animated: false });
-      } catch (e) {
-        if (request !== lastRequest.current) return;
-        setError(apiErrorMessage(e));
-        setStatus("failed");
-      }
-    },
-    [search],
-  );
-
-  // Première page, et à chaque nouvelle recherche
+  // Chaque page s’ouvre en haut de la liste
   useEffect(() => {
-    load(null, 1, "loading");
-  }, [load]);
-
-  // La recherche part au serveur 400 ms après la dernière frappe
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query), 400);
-    return () => clearTimeout(t);
-  }, [query]);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [page]);
 
   // Filtre aussi la page affichée (si le serveur ignore la recherche)
   const q = normalize(query);
@@ -69,7 +34,6 @@ export default function EtablissementsCycles() {
     ? items.filter((i) => normalize(`${i.etab_name} ${i.cycle_name} ${i.cycle_code}`).includes(q))
     : items;
 
-  const busy = status === "paging";
 
   return (
     <View className="flex-1 bg-page">
@@ -108,7 +72,7 @@ export default function EtablissementsCycles() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshing={status === "refreshing"}
-        onRefresh={() => load(null, 1, "refreshing")}
+        onRefresh={list.refresh}
         renderItem={({ item }) => (
           <View className="w-full max-w-[640px] self-center px-5 pb-3">
             <View className="flex-row items-center gap-3 rounded-3xl bg-white p-4 shadow-sm">
@@ -149,7 +113,7 @@ export default function EtablissementsCycles() {
                   <Text className="text-center font-inter text-xs text-muted">{error}</Text>
                 )}
                 {status === "failed" && (
-                  <Pressable onPress={() => load(null, 1, "loading")} className="active:opacity-70">
+                  <Pressable onPress={list.retry} className="active:opacity-70">
                     <Text className="font-inter-semibold text-[14px] text-primary">Réessayer</Text>
                   </Pressable>
                 )}
@@ -162,11 +126,11 @@ export default function EtablissementsCycles() {
       {/* Précédent / Suivant : les pages du serveur */}
       <PageBar
         page={page}
-        hasPrevious={!!prevQuery || page > 1}
-        hasNext={!!nextQuery}
-        busy={busy}
-        onPrevious={() => load(page - 1 <= 1 ? null : prevQuery, Math.max(1, page - 1), "paging")}
-        onNext={() => load(nextQuery, page + 1, "paging")}
+        hasPrevious={list.hasPrevious}
+        hasNext={list.hasNext}
+        busy={status === "paging"}
+        onPrevious={list.previous}
+        onNext={list.next}
       />
     </View>
   );
