@@ -1,4 +1,5 @@
 import { api, getToken, okMessage } from "@/api/client";
+import axios from "axios";
 import { File as FsFile, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
@@ -213,13 +214,15 @@ export async function deposerPiece(eleve: string, input: DepotBody) {
 }
 
 /**
- * Remplace le fichier d'un document : /dossier-eleves/{document}.
- * Fichier joint : envoyé en POST avec _method=PUT (Laravel ne lit pas un multipart en PUT).
+ * Remplace le fichier d'un document : PATCH /dossier-eleves/{document}.
+ * Avec un fichier joint, on envoie un POST avec _method=PATCH (PHP ne lit pas un multipart en PATCH).
  */
 export async function remplacerDocument(doc: string, input: DepotBody) {
   const form = await depotForm(input);
-  form.append("_method", "PUT");
+  form.append("_method", "PATCH");
   const { data } = await api.post<{ success?: boolean; message?: string }>(docPath(doc), form, multipart);
+  // En développement : ce que le serveur dit avoir enregistré (nom du fichier, statut…)
+  if (__DEV__) console.log("Remplacement : réponse", JSON.stringify(data));
   return okMessage(data, "Document remplacé avec succès.");
 }
 
@@ -233,14 +236,26 @@ export const statutPiece = (p: Piece) =>
 
 /*
  * Actions sur un document déposé :
- * supprimer DELETE /dossier-eleves/{document}, aperçu GET /dossier-eleves/{document}/preview,
- * valider / rejeter PUT /eleves/{eleve}/dossier (corps supposé : document, action, statut, motif_rejet).
+ * supprimer DELETE /dossier-eleves/{document}, aperçu GET /dossier-eleves/{document}/preview.
+ * Valider / rejeter : POST /eleves/{eleve}/dossier (route donnée ; seules GET et POST y sont acceptées),
+ * corps supposé { document, action, statut, motif_rejet }. Si le serveur le refuse (ex. il y attend un fichier),
+ * on passe par PATCH /dossier-eleves/{document} { statut, motif_rejet }.
  */
 const docPath = (doc: string) => `/dossier-eleves/${encodeURIComponent(doc)}`;
 
 async function decider(eleve: string, doc: string, body: Record<string, string>, fallback: string) {
-  const { data } = await api.put<{ success?: boolean; message?: string }>(path(eleve), { document: doc, ...body });
-  return okMessage(data, fallback);
+  try {
+    const { data } = await api.post<{ success?: boolean; message?: string }>(path(eleve), { document: doc, ...body });
+    return okMessage(data, fallback);
+  } catch (err) {
+    const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+    if (status !== 405 && status !== 422) throw err;
+    const { data } = await api.patch<{ success?: boolean; message?: string }>(docPath(doc), {
+      statut: body.statut,
+      ...(body.motif_rejet ? { motif_rejet: body.motif_rejet } : {}),
+    });
+    return okMessage(data, fallback);
+  }
 }
 
 export const validerDocument = (eleve: string, doc: string) =>
