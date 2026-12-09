@@ -20,6 +20,7 @@ import { useGestion } from "@/hooks/use-gestion";
 import { useLogout } from "@/hooks/use-logout";
 import { useOrganisation } from "@/organisation/OrganisationContext";
 import { ENTITIES, ENTITY_KEYS } from "@/organisation/entities";
+import type { EntityKey } from "@/organisation/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -465,11 +466,23 @@ function DrenasManagement() {
 
 /* ---------- Cadre « Organisation scolaire » ---------- */
 
+/** Rubriques d’« Organisation scolaire » gardées pour le super admin */
+const SUPER_ADMIN_ORGANISATION: EntityKey[] = [
+  "etablissements",
+  "niveaux",
+  "cycles",
+  "series",
+  "etablissementsCycles",
+  "matieres",
+];
+
 function OrganisationManagement() {
   const router = useRouter();
   const { records } = useOrganisation();
   const { canOpen, canUse, href } = useGestion();
-  const keys = ENTITY_KEYS.filter(canUse);
+  // Super admin : seulement ces rubriques (salles et classes restent à l’admin école, qui garde tout)
+  const superAdmin = useSegments()[0] === "(superadmin)";
+  const keys = ENTITY_KEYS.filter(canUse).filter((k) => !superAdmin || SUPER_ADMIN_ORGANISATION.includes(k));
 
   return (
     <AccordionCard
