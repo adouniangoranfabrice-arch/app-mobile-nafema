@@ -29,7 +29,6 @@ const ACCESS = {
       "suppression-frais", // seul le super admin supprime un frais
       "suppression-echeances", // seul le super admin supprime une échéance
       "attribution",
-      "suivi-modules",
     ],
     entities: [
       "etablissements",

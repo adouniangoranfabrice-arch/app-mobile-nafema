@@ -577,7 +577,7 @@ function OrganisationManagement() {
 function AdministrationManagement() {
   const router = useRouter();
   const { records } = useOrganisation();
-  const { canOpen, canUse, href } = useGestion();
+  const { canUse, href } = useGestion();
 
   const open = (entity: string) =>
     router.push(href("organisation", { entity }));
@@ -585,10 +585,6 @@ function AdministrationManagement() {
   const staff = records("personnels").length;
   // Admin école : la liste réelle (GET /personnels) ; super admin : la rubrique Organisation
   const adminSchool = useSegments()[0] === "(adminschool)";
-  const roles = records("roles").filter((r) => r.guard === "web").length;
-  const permissions = records("permissions").filter(
-    (p) => p.guard === "web",
-  ).length;
 
   return (
     <AccordionCard
@@ -615,29 +611,18 @@ function AdministrationManagement() {
         onPress={() => (adminSchool ? router.push(href("personnels")) : open("personnels"))}
       />
 
-      {/* Rôles & permissions : se déroule en trois accès */}
+      {/* Rôles & Permissions : comme sur le site, quatre accès */}
       {canUse("roles") && (
         <ExpandRow
-          icon="key-outline"
-          title="Rôles & permissions"
-          summary={`${roles} rôle(s) · ${permissions} permission(s)`}
+          icon="shield-checkmark-outline"
+          title="Rôles & Permissions"
+          summary="Permissions, rôles et attributions"
         >
-          <SubLink title="Rôles" onPress={() => open("roles")} />
           <SubLink title="Permissions" onPress={() => open("permissions")} />
-          <SubLink
-            title="Attribution des permissions par rôle"
-            onPress={() => router.push(href("attribution"))}
-          />
+          <SubLink title="Rôles" onPress={() => open("roles")} />
+          <SubLink title="Rôle-Permissions" onPress={() => router.push(href("attribution"))} />
+          <SubLink title="User-Roles" onPress={() => router.push(href("user-roles"))} />
         </ExpandRow>
-      )}
-
-      {canOpen("suivi-modules") && (
-        <LinkRow
-          icon="pulse-outline"
-          title="Suivi des modules"
-          summary="Bientôt disponible"
-          onPress={() => router.push(href("suivi-modules"))}
-        />
       )}
     </AccordionCard>
   );
@@ -699,7 +684,10 @@ function SubLink({ title, onPress }: { title: string; onPress: () => void }) {
       accessibilityRole="button"
       className="flex-row items-center justify-between rounded-xl bg-white px-3.5 py-3 active:opacity-80"
     >
-      <Text className="font-inter-semibold text-[14px] text-ink">{title}</Text>
+      <View className="flex-1 flex-row items-center gap-2.5">
+        <Ionicons name="list-outline" size={16} color="#6B7A90" />
+        <Text className="flex-1 font-inter-semibold text-[14px] text-ink">{title}</Text>
+      </View>
       <Ionicons name="chevron-forward" size={16} color="#6B7A90" />
     </Pressable>
   );
