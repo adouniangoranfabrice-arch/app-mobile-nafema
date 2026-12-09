@@ -263,20 +263,8 @@ export default function Inscriptions() {
                 )}
               </Pressable>
 
-              {/* Actions : encaisser, voir, supprimer */}
-              <View className="mt-3 flex-row items-center gap-2 border-t border-line pt-3">
-                {canEdit && (
-                  <Pressable
-                    onPress={() => router.push(href("paiements"))}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Encaisser pour ${item.eleve_name}`}
-                    className="h-10 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-green-600 active:opacity-80"
-                  >
-                    <Ionicons name="cash-outline" size={18} color="#FFFFFF" />
-                    <Text className="font-inter-semibold text-[14px] text-white">Encaisser</Text>
-                  </Pressable>
-                )}
-                {!canEdit && <View className="flex-1" />}
+              {/* Actions : voir, supprimer */}
+              <View className="mt-3 flex-row items-center justify-end gap-2 border-t border-line pt-3">
                 <IconButton icon="eye-outline" color="#1B2A41" label="Voir" onPress={() => openDetail(item)} />
                 {canEdit && (
                   <IconButton icon="trash-outline" color="#DC2626" label="Supprimer" onPress={() => remove(item)} />
