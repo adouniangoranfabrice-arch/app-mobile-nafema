@@ -34,6 +34,14 @@ const shortDate = (raw: string) =>
   /^\d{4}-\d{2}-\d{2}/.test(raw) ? formatDate(fromISO(raw.slice(0, 10))) : raw;
 
 /** Inscriptions (GET /inscriptions) : recherche, filtre par type, voir le détail, nouvelle inscription */
+/** « preinscrit », « en_attente » → en attente ; « inscrit », « valide » → validé */
+function statusGroup(i: Inscription): "pre" | "valide" | "autre" {
+  const s = normalize(i.statut);
+  if (/preinscri|attente/.test(s)) return "pre";
+  if (/^inscri|valid/.test(s)) return "valide";
+  return "autre";
+}
+
 export default function Inscriptions() {
   const router = useRouter();
   const { canEdit, href } = useGestion();
@@ -45,8 +53,8 @@ export default function Inscriptions() {
     "loading" | "refreshing" | "idle" | "failed"
   >("loading");
   const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [showFilters, setShowFilters] = useState(false);
+  // Onglets du site : Tous, Préinscrits (En attente), Inscrits (Validés)
+  const [statusFilter, setStatusFilter] = useState<"all" | "pre" | "valide">("all");
   const [requestedPage, setRequestedPage] = useState(1);
 
   const load = useCallback(async (next: "loading" | "refreshing") => {
@@ -116,7 +124,7 @@ export default function Inscriptions() {
   const q = normalize(query);
   const visible = inscriptions.filter(
     (i) =>
-      (typeFilter === "all" || i.type === typeFilter) &&
+      (statusFilter === "all" || statusGroup(i) === statusFilter) &&
       (!q ||
         normalize(
           `${i.eleve_name} ${i.matricule} ${typeLabel(i.type)} ${i.statut} ${humanize(i.statut)} ${i.classe_name} ${i.annee_name}`,
@@ -134,7 +142,7 @@ export default function Inscriptions() {
 
   const loading = status === "loading";
   const failed = status === "failed";
-  const count = (t: string) => inscriptions.filter((i) => i.type === t).length;
+  const countStatus = (g: "pre" | "valide") => inscriptions.filter((i) => statusGroup(i) === g).length;
 
   const summary = loading
     ? "Chargement…"
@@ -163,43 +171,29 @@ export default function Inscriptions() {
           </View>
         </View>
 
-        {/* Recherche + bouton Filtrer */}
-        <View className="flex-row items-center gap-2">
-          <View className="flex-1">
-            <SearchBar
-              value={query}
-              onChangeText={(t) => {
-                setQuery(t);
-                setRequestedPage(1);
-              }}
-              placeholder="Rechercher par élève, type ou statut…"
-            />
-          </View>
-          <Pressable
-            onPress={() => setShowFilters((v) => !v)}
-            accessibilityRole="button"
-            accessibilityLabel="Filtrer"
-            accessibilityState={{ expanded: showFilters }}
-            className={`h-[50px] w-[50px] items-center justify-center rounded-2xl border active:opacity-80 ${showFilters || typeFilter !== "all" ? "border-primary bg-soft" : "border-line bg-white"}`}
-          >
-            <Ionicons name="options-outline" size={20} color="#2B5EA8" />
-          </Pressable>
-        </View>
+        {/* Recherche */}
+        <SearchBar
+          value={query}
+          onChangeText={(t) => {
+            setQuery(t);
+            setRequestedPage(1);
+          }}
+          placeholder="Rechercher par nom, prénom ou matricule…"
+        />
 
-        {showFilters && (
-          <FilterChips
-            chips={[
-              { key: "all", label: "Toutes", count: inscriptions.length },
-              { key: "NOUVELLE", label: "Nouvelles", count: count("NOUVELLE") },
-              { key: "REINSCRIPTION", label: "Réinscriptions", count: count("REINSCRIPTION") },
-            ]}
-            selected={typeFilter}
-            onSelect={(k) => {
-              setTypeFilter(k);
-              setRequestedPage(1);
-            }}
-          />
-        )}
+        {/* Onglets de statut, sous la recherche */}
+        <FilterChips
+          chips={[
+            { key: "all", label: "Tous", count: inscriptions.length },
+            { key: "pre", label: "Préinscrits (En attente)", count: countStatus("pre") },
+            { key: "valide", label: "Inscrits (Validés)", count: countStatus("valide") },
+          ]}
+          selected={statusFilter}
+          onSelect={(k) => {
+            setStatusFilter(k as "all" | "pre" | "valide");
+            setRequestedPage(1);
+          }}
+        />
 
         {/* Bouton d'ajout */}
         {canEdit && (
