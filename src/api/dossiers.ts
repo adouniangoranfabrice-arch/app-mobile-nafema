@@ -254,23 +254,43 @@ export async function supprimerDocument(doc: string) {
   return okMessage(data, "Document supprimé.");
 }
 
-/**
- * Aperçu : GET /dossier-eleves/{document}/preview, avec le jeton de connexion.
- * Web : le fichier s'ouvre dans un onglet ; téléphone : il est téléchargé puis ouvert avec une application du téléphone.
- */
-export async function apercuDocument(d: DossierDocument) {
+export type Apercu = {
+  kind: "image" | "pdf" | "autre";
+  /** Web : URL locale (blob) ; téléphone : fichier téléchargé dans le cache */
+  uri: string;
+  /** PDF sur téléphone : contenu en base64, lu par pdf.js dans la WebView */
+  base64?: string;
+  mime: string;
+};
+
+const kindOf = (mime: string, name: string): Apercu["kind"] =>
+  /^image\//.test(mime) || /\.(jpe?g|png|webp|gif)$/i.test(name)
+    ? "image"
+    : /pdf/.test(mime) || /\.pdf$/i.test(name)
+      ? "pdf"
+      : "autre";
+
+/** Le fichier d'un document, pour l'afficher : GET /dossier-eleves/{document}/preview (avec le jeton) */
+export async function chargerApercu(publicKey: string, name: string, mime: string): Promise<Apercu> {
+  const url = `${docPath(publicKey)}/preview`;
   if (Platform.OS === "web") {
-    const { data } = await api.get<Blob>(`${docPath(d.public_key)}/preview`, { responseType: "blob", timeout: 60000 });
-    window.open(URL.createObjectURL(data), "_blank");
-    return;
+    const { data } = await api.get<Blob>(url, { responseType: "blob", timeout: 60000 });
+    const type = data.type || mime;
+    return { kind: kindOf(type, name), uri: URL.createObjectURL(data), mime: type };
   }
   const token = await getToken();
-  const safe = (d.nom_original || `document-${d.public_key}`).replace(/[^\w.\-]+/g, "_");
-  const file = await FsFile.downloadFileAsync(
-    `${api.defaults.baseURL ?? ""}${docPath(d.public_key)}/preview`,
-    new FsFile(Paths.cache, safe),
-    { headers: token ? { Authorization: `Bearer ${token}` } : {}, idempotent: true },
-  );
+  const safe = (name || `document-${publicKey}`).replace(/[^\w.\-]+/g, "_");
+  const file = await FsFile.downloadFileAsync(`${api.defaults.baseURL ?? ""}${url}`, new FsFile(Paths.cache, safe), {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    idempotent: true,
+  });
+  const type = mime || file.type || "";
+  const kind = kindOf(type, safe);
+  return { kind, uri: file.uri, mime: type, base64: kind === "pdf" ? await file.base64() : undefined };
+}
+
+/** Ouvrir le fichier avec une autre application du téléphone */
+export async function partagerApercu(a: Apercu, title: string) {
   if (!(await Sharing.isAvailableAsync())) throw new Error("Aucune application pour ouvrir ce fichier.");
-  await Sharing.shareAsync(file.uri, { mimeType: d.mime_type || undefined, dialogTitle: d.nom_original || "Document" });
+  await Sharing.shareAsync(a.uri, { mimeType: a.mime || undefined, dialogTitle: title });
 }

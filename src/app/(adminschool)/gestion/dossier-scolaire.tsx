@@ -1,6 +1,5 @@
 import { apiErrorMessage } from "@/api/client";
 import {
-  apercuDocument,
   deposerPiece,
   Dossier,
   DossierDocument,
@@ -87,16 +86,15 @@ export default function DossierScolaire() {
   };
 
   const actions: PieceActions = {
-    apercu: async (doc) => {
-      setBusy(doc.public_key);
-      try {
-        await apercuDocument(doc);
-      } catch (e) {
-        showToast(apiErrorMessage(e), "error");
-      } finally {
-        setBusy(null);
-      }
-    },
+    // Aperçu : le fichier s'affiche dans l'application
+    apercu: (doc) =>
+      router.push(
+        href("apercu-document", {
+          document: doc.public_key,
+          name: doc.nom_original || doc.libelle || "Document",
+          mime: doc.mime_type,
+        }),
+      ),
     valider: (doc) => run(doc.public_key, () => validerDocument(eleve, doc.public_key)),
     rejeter: (p) => setRejet(p),
     supprimer: (p, doc) =>
