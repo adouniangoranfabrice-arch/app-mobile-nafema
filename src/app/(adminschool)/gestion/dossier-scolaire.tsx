@@ -95,7 +95,7 @@ export default function DossierScolaire() {
           mime: doc.mime_type,
         }),
       ),
-    valider: (doc) => run(doc.public_key, () => validerDocument(eleve, doc.public_key)),
+    valider: (doc) => run(doc.public_key, () => validerDocument(doc.public_key)),
     rejeter: (p) => setRejet(p),
     supprimer: (p, doc) =>
       confirmDelete("Supprimer ce document ?", `${p.label} · ${doc.nom_original || "fichier"}`, () =>
@@ -260,7 +260,7 @@ export default function DossierScolaire() {
           onSubmit={(motif) => {
             const doc = rejet?.document;
             setRejet(null);
-            if (doc) run(doc.public_key, () => rejeterDocument(eleve, doc.public_key, motif));
+            if (doc) run(doc.public_key, () => rejeterDocument(doc.public_key, motif));
           }}
         />
       </SheetModal>
