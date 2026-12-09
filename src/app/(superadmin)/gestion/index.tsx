@@ -45,8 +45,8 @@ export default function gestion() {
   // Les autres espaces (admin école, enseignant) gardent tous leurs cadres.
   const space = useSegments()[0];
   const others = space !== "(superadmin)";
-  // Super admin et admin école : « Paramètres » (Profil, Sécurité, Apparence) ; enseignant : son profil
-  const settings = space === "(superadmin)" || space === "(adminschool)";
+  // Super admin, admin école et enseignant : « Paramètres » (Profil, Sécurité, Apparence)
+  const settings = space === "(superadmin)" || space === "(adminschool)" || space === "(teacher)";
 
   return (
     <View className="flex-1 bg-page">
