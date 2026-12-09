@@ -1,3 +1,4 @@
+import { api, okMessage } from "@/api/client";
 import { fetchAllPages } from "@/api/pages";
 import { ofSchool, SchoolRef } from "@/utils/school";
 
@@ -187,7 +188,37 @@ export async function getParentsEleves(school?: SchoolRef | null): Promise<Paren
   }
   const raw = await fetchAllPages<Raw>("/parents-eleves", (p) => String(p.public_key ?? p.id ?? JSON.stringify(p)));
   if (__DEV__ && raw[0]) console.log("Parent - élève reçu (exemple) :", JSON.stringify(raw[0]));
-  return raw.map(toParentEleve);
+  lastLinks = raw.map(toParentEleve);
+  return lastLinks;
+}
+
+/** La dernière liste lue, pour ouvrir une fiche sans route de détail */
+let lastLinks: ParentEleve[] = [];
+
+/** Une association : GET /parents-eleves/{pk}, sinon reprise de la liste */
+export async function getParentEleve(publicKey: string): Promise<ParentEleve> {
+  try {
+    const { data } = await api.get<{ data?: Raw } & Raw>(`/parents-eleves/${encodeURIComponent(publicKey)}`);
+    const raw = (data?.data ?? data) as Raw;
+    if (raw && (raw.tuteur_public_key || raw.eleve_public_key || raw.type_parent)) {
+      return toParentEleve({ ...raw, public_key: raw.public_key ?? publicKey });
+    }
+  } catch {
+    // route de détail absente : on se rabat sur la liste
+  }
+  const known =
+    lastLinks.find((l) => l.public_key === publicKey) ??
+    (await getParentsEleves()).find((l) => l.public_key === publicKey);
+  if (!known) throw new Error("Association introuvable");
+  return known;
+}
+
+/** Supprimer une association : DELETE /parents-eleves/{pk} */
+export async function deleteParentEleve(publicKey: string) {
+  const { data } = await api.delete<{ success?: boolean; message?: string }>(
+    `/parents-eleves/${encodeURIComponent(publicKey)}`,
+  );
+  return okMessage(data, "Association supprimée avec succès.");
 }
 
 /** « PERE » → « Père » */

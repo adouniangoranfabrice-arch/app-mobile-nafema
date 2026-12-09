@@ -1,20 +1,43 @@
-import { getParentsEleves, lienLabel } from "@/api/parents";
+import { apiErrorMessage } from "@/api/client";
+import { deleteParentEleve, getParentsEleves, lienLabel, ParentEleve } from "@/api/parents";
 import PedagogyList from "@/components/gestion/PedagogyList";
 import { getMe } from "@/api/auth";
 import { useApiList } from "@/hooks/use-api-list";
-import { useSegments } from "expo-router";
+import { showToast } from "@/components/ui/Toast";
+import { useGestion } from "@/hooks/use-gestion";
+import { confirmDelete } from "@/utils/confirm";
+import { useRouter, useSegments } from "expo-router";
 import { initials } from "@/utils/text";
 
 const plural = (n: number) => (n > 1 ? "s" : "");
 
 /** Parents - Élèves : GET /parents-eleves (parent, élève, lien de parenté, responsable financier, contact d'urgence) */
 export default function ParentsEleves() {
+  const router = useRouter();
+  const { href, canEdit } = useGestion();
   const adminSchool = useSegments()[0] === "(adminschool)";
   const { items: links, status, refreshing, error, retry, refresh } = useApiList(async () => {
     // Admin école : la liste est ramenée à l'établissement du compte
     const school = adminSchool ? ((await getMe().catch(() => null))?.etablissement ?? null) : null;
     return getParentsEleves(school);
-  });
+  }, { reloadOnFocus: true });
+
+  const open = (l: ParentEleve) =>
+    router.push(href("parent-eleve-detail", { public_key: l.public_key, name: l.parent_name }));
+
+  const remove = (l: ParentEleve) =>
+    confirmDelete(
+      "Supprimer cette association ?",
+      `${l.parent_name || "Parent"} · ${lienLabel(l.lien)} de ${l.eleve_name || "élève"}`,
+      async () => {
+        try {
+          showToast(await deleteParentEleve(l.public_key));
+          refresh();
+        } catch (e) {
+          showToast(apiErrorMessage(e), "error");
+        }
+      },
+    );
 
   const items = [...links]
     .sort((a, b) => a.parent_name.localeCompare(b.parent_name, "fr"))
@@ -37,6 +60,14 @@ export default function ParentsEleves() {
           label: `Contact urgence : ${l.contact_urgent ? "Oui" : "Non"}`,
           tone: l.contact_urgent ? ("amber" as const) : ("slate" as const),
         },
+      ],
+      onPress: () => open(l),
+      // Comme sur le site : voir, supprimer
+      actions: [
+        { icon: "eye-outline" as const, label: "Voir", onPress: () => open(l) },
+        ...(canEdit
+          ? [{ icon: "trash-outline" as const, label: "Supprimer", tone: "danger" as const, onPress: () => remove(l) }]
+          : []),
       ],
     }));
 
