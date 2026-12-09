@@ -652,16 +652,16 @@ function EtablissementForm({
         className="flex-row gap-3 border-t border-line bg-white px-5 pt-3"
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
       >
-        <Pressable
-          onPress={step > 0 ? () => goTo((step - 1) as Step) : onClose}
-          disabled={saving}
-          className="h-[54px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-line bg-white active:opacity-80"
-        >
-          {step > 0 && <Ionicons name="chevron-back" size={18} color="#2B5EA8" />}
-          <Text className={`font-inter-semibold text-base ${step > 0 ? "text-primary" : "text-ink"}`}>
-            {step > 0 ? "Précédent" : "Annuler"}
-          </Text>
-        </Pressable>
+        {step > 0 && (
+          <Pressable
+            onPress={() => goTo((step - 1) as Step)}
+            disabled={saving}
+            className="h-[54px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-line bg-white active:opacity-80"
+          >
+            <Ionicons name="chevron-back" size={18} color="#2B5EA8" />
+            <Text className="font-inter-semibold text-base text-primary">Précédent</Text>
+          </Pressable>
+        )}
         <Pressable
           onPress={last ? submit : next}
           disabled={saving}

@@ -103,14 +103,6 @@ export function FormSheet({
         className="flex-row gap-3 border-t border-line px-5 pt-3"
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
       >
-        <Pressable
-          onPress={onClose}
-          className="h-[54px] flex-1 items-center justify-center rounded-2xl border border-line bg-white active:opacity-80"
-        >
-          <Text className="font-inter-semibold text-base text-ink">
-            Annuler
-          </Text>
-        </Pressable>
         <View className="flex-1">
           <Button title={submitLabel} onPress={submit} />
         </View>

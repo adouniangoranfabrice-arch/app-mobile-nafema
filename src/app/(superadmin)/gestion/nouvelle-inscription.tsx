@@ -885,15 +885,6 @@ export default function NouvelleInscription() {
               )}
             </Pressable>
           </View>
-          {/* Annuler : comme sur le site */}
-          <Pressable
-            onPress={() => router.back()}
-            disabled={saving}
-            hitSlop={6}
-            className="items-center py-1 active:opacity-70"
-          >
-            <Text className="font-inter-semibold text-[14px] text-muted">Annuler</Text>
-          </Pressable>
         </View>
       </KeyboardAvoidingView>
     </View>
