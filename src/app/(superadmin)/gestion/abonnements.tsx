@@ -1,4 +1,12 @@
-import { Abonnement, createAbonnement, deleteAbonnement, getAbonnements, isActif, statutLabel } from "@/api/abonnements";
+import {
+  Abonnement,
+  createAbonnement,
+  deleteAbonnement,
+  getAbonnements,
+  isActif,
+  statutLabel,
+  updateAbonnement,
+} from "@/api/abonnements";
 import { apiErrorMessage } from "@/api/client";
 import AddAbonnementModal from "@/components/gestion/AddAbonnementModal";
 import PedagogyList from "@/components/gestion/PedagogyList";
@@ -31,6 +39,7 @@ export default function AbonnementsScreen() {
   // Seul le super admin crée un abonnement (pour n’importe quel établissement)
   const superAdmin = useSegments()[0] === "(superadmin)";
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Abonnement | null>(null);
   const expires = filtre === "expires";
   const actifsOnly = filtre === "actifs";
   const { items: abonnements, status, refreshing, error, retry, refresh } = useApiList(getAbonnements, {
@@ -68,6 +77,9 @@ export default function AbonnementsScreen() {
       onPress: () => open(a),
       actions: [
         { icon: "eye-outline" as const, label: "Voir", onPress: () => open(a) },
+        ...(superAdmin
+          ? [{ icon: "create-outline" as const, label: "Modifier", tone: "primary" as const, onPress: () => setEditing(a) }]
+          : []),
         { icon: "trash-outline" as const, label: "Supprimer", tone: "danger" as const, onPress: () => remove(a) },
       ],
     }));
@@ -95,10 +107,19 @@ export default function AbonnementsScreen() {
     />
 
     <AddAbonnementModal
-      visible={adding}
-      onClose={() => setAdding(false)}
+      visible={adding || editing !== null}
+      abonnement={editing}
+      onClose={() => {
+        setAdding(false);
+        setEditing(null);
+      }}
       onSave={async (input) => {
         const message = await createAbonnement(input);
+        refresh();
+        return message;
+      }}
+      onUpdate={async (publicKey, input) => {
+        const message = await updateAbonnement(publicKey, input);
         refresh();
         return message;
       }}

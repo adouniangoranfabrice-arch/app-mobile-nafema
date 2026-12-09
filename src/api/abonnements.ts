@@ -141,3 +141,18 @@ export async function createAbonnement(input: AbonnementInput) {
   const { data } = await api.post<{ success?: boolean; message?: string }>("/abonnements", body);
   return okMessage(data, "Abonnement créé avec succès.");
 }
+
+/* ---------- Modification : PUT /abonnements/{abonnement} ---------- */
+
+/** Corps attendu par PUT (pas de mode de paiement ; les dates restent gérées par le serveur) */
+export type AbonnementUpdate = Omit<AbonnementInput, "mode_paiement">;
+
+export async function updateAbonnement(publicKey: string, input: AbonnementUpdate) {
+  const body = { ...input, reference: input.reference.trim() || undefined };
+  if (__DEV__) console.log("Abonnement : modification", JSON.stringify(body));
+  const { data } = await api.put<{ success?: boolean; message?: string }>(
+    `/abonnements/${encodeURIComponent(publicKey)}`,
+    body,
+  );
+  return okMessage(data, "Abonnement modifié avec succès.");
+}

@@ -1,5 +1,6 @@
-import { Abonnement, deleteAbonnement, getAbonnement, isActif, statutLabel } from "@/api/abonnements";
+import { Abonnement, deleteAbonnement, getAbonnement, isActif, statutLabel, updateAbonnement } from "@/api/abonnements";
 import { apiErrorMessage } from "@/api/client";
+import AddAbonnementModal from "@/components/gestion/AddAbonnementModal";
 import ActionButton from "@/components/ui/ActionButton";
 import FixedHeader from "@/components/ui/FixedHeader";
 import { SkeletonInfo } from "@/components/ui/Skeleton";
@@ -9,7 +10,7 @@ import { useTheme } from "@/theme/theme";
 import { confirmDelete } from "@/utils/confirm";
 import { formatDate, ymd } from "@/utils/dates";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode, useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
@@ -39,6 +40,9 @@ export default function AbonnementDetail() {
   const [a, setA] = useState<Abonnement | null>(null);
   const [status, setStatus] = useState<"loading" | "refreshing" | "idle" | "failed">("loading");
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  // Seul le super admin modifie un abonnement
+  const superAdmin = useSegments()[0] === "(superadmin)";
 
   const load = useCallback(
     async (next: "loading" | "refreshing") => {
@@ -165,6 +169,15 @@ export default function AbonnementDetail() {
                 <InfoRow icon="card-outline" label="Référence de paiement" value={a.reference_paiement || "—"} bordered />
               </Group>
 
+              {superAdmin && (
+                <ActionButton
+                  icon="create-outline"
+                  label="Modifier cet abonnement"
+                  variant="primary"
+                  className="w-full"
+                  onPress={() => setEditing(true)}
+                />
+              )}
               <ActionButton
                 icon="trash-outline"
                 label="Supprimer cet abonnement"
@@ -176,6 +189,17 @@ export default function AbonnementDetail() {
           )}
         </View>
       </ScrollView>
+
+      <AddAbonnementModal
+        visible={editing && !!a}
+        abonnement={a}
+        onClose={() => setEditing(false)}
+        onUpdate={async (publicKey, input) => {
+          const message = await updateAbonnement(publicKey, input);
+          load("refreshing");
+          return message;
+        }}
+      />
     </View>
   );
 }
