@@ -1,7 +1,5 @@
 import { Stagger } from "@/components/ui/MotionView";
 import {
-  ABONNEMENTS,
-  abonnementActif,
   CREANCES,
   enRetard,
   PAIEMENTS,
@@ -370,8 +368,6 @@ function FinanceManagement() {
   const paiements = mine(PAIEMENTS);
   const creances = mine(CREANCES).filter((c) => reste(c) > 0);
   const retard = creances.filter((c) => enRetard(c));
-  const abonnements = mine(ABONNEMENTS);
-  const actifs = abonnements.filter((a) => abonnementActif(a));
   // Super admin : seulement Créances, Plans et Abonnements ; l’admin école garde aussi Frais et Paiements
   const superAdmin = useSegments()[0] === "(superadmin)";
 
@@ -417,14 +413,23 @@ function FinanceManagement() {
         summary={superAdmin ? "Liste des plans d’abonnement" : "Choisir le plan de votre établissement"}
         onPress={() => router.push(href("plans"))}
       />
+      {/* Super admin : un seul lien vers la liste complète ; admin école : actifs / expirés */}
+      {superAdmin ? (
+        <LinkRow
+          icon="repeat-outline"
+          title="Abonnements"
+          summary="Abonnements des établissements"
+          onPress={() => router.push(href("abonnements"))}
+        />
+      ) : (
       <ExpandRow
         icon="repeat-outline"
         title="Abonnements"
-        summary={`${actifs.length} actif${plural(actifs.length)} · ${abonnements.length - actifs.length} expiré${plural(abonnements.length - actifs.length)}`}
+        summary="Abonnements des établissements"
       >
         <SubLink
           title="Abonnements actifs"
-          onPress={() => router.push(href("abonnements"))}
+          onPress={() => router.push(href("abonnements", { filtre: "actifs" }))}
         />
         <SubLink
           title="Abonnements expirés"
@@ -433,6 +438,7 @@ function FinanceManagement() {
           }
         />
       </ExpandRow>
+      )}
     </AccordionCard>
   );
 }
