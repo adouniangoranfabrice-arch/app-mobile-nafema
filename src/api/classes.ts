@@ -188,10 +188,21 @@ export type ClasseInput = {
   serie?: string;
   salle: string;
   name: string;
+  /** Code de la classe, généré depuis le libellé (« 6e 1 » → « 6E-1 ») */
+  slug: string;
   min_effectif: number;
   max_effectif: number;
   lang_v2?: string;
 };
+
+/** Code de classe à partir du libellé : sans accents, majuscules, tirets (« 6e 1 » → « 6E-1 ») */
+export const classeSlug = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 /** Langues vivantes 2 : valeurs exactes attendues par l'API (comme le site web) */
 export const LANGUES_V2 = [

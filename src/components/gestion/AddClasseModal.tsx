@@ -1,4 +1,10 @@
-import { Classe, ClasseInput, LANGUES_V2, langueV2Value } from "@/api/classes";
+import {
+  Classe,
+  ClasseInput,
+  classeSlug,
+  LANGUES_V2,
+  langueV2Value,
+} from "@/api/classes";
 import { apiErrorMessage } from "@/api/client";
 import { getNiveaux } from "@/api/niveaux";
 import { getSalles } from "@/api/salles";
@@ -132,7 +138,8 @@ function ClasseForm({
         })),
         salles: salles.map((s) => ({
           value: s.public_key,
-          label: s.capacite !== null ? `${s.name} · ${s.capacite} places` : s.name,
+          // Comme sur le site : « SALLE DE PHYSIQUE (50 places) »
+          label: s.capacite !== null ? `${s.name} (${s.capacite} places)` : s.name,
         })),
         places: Object.fromEntries(salles.map((s) => [s.public_key, s.capacite])),
       };
@@ -204,7 +211,7 @@ function ClasseForm({
         : salleLocked
           ? "Saisissez d'abord l'effectif maximum"
           : "Choisissez une salle";
-    if (!name.trim()) next.name = "Le nom de la classe est obligatoire";
+    if (!name.trim()) next.name = "Le libellé de la classe est obligatoire";
     if (!max) next.max_effectif = "L'effectif maximum est obligatoire";
     else if (!/^\d+$/.test(max) || Number(max) < 1)
       next.max_effectif = "L'effectif maximum doit être un nombre entier (1 ou plus)";
@@ -223,6 +230,7 @@ function ClasseForm({
       ...(needsSerie && serie ? { serie } : {}),
       salle: chosenSalle,
       name: name.trim(),
+      slug: classeSlug(name),
       min_effectif: Number(min),
       max_effectif: Number(max),
       // Avant la Quatrième, aucune LV2 n'est envoyée (même choisie avant de changer de niveau)
@@ -257,9 +265,9 @@ function ClasseForm({
       />
 
       <Input
-        label="Nom de la classe"
+        label="Libellé de la classe"
         icon="text-outline"
-        placeholder="Ex. 6e A"
+        placeholder="Ex. 6e 1"
         value={name}
         onChangeText={(t) => {
           setName(t);
@@ -271,7 +279,7 @@ function ClasseForm({
       <Input
         label="Effectif minimum"
         icon="people-outline"
-        placeholder="Ex. 20"
+        placeholder="Ex. 10"
         value={minEffectif}
         onChangeText={(t) => {
           setMinEffectif(t);
@@ -280,11 +288,14 @@ function ClasseForm({
         keyboardType="number-pad"
         error={errors.min_effectif}
       />
+      <Text className="-mt-2 mb-4 font-inter text-xs italic text-muted">
+        Effectif minimum requis pour ouvrir la classe
+      </Text>
 
       <Input
         label="Effectif maximum"
         icon="people-outline"
-        placeholder="Ex. 45"
+        placeholder="Ex. 50"
         value={maxEffectif}
         onChangeText={(t) => {
           setMaxEffectif(t);
@@ -295,7 +306,7 @@ function ClasseForm({
       />
 
       <Select
-        label="Salle"
+        label="Salle attribuée"
         icon="cube-outline"
         placeholder={
           loadingHint ??
