@@ -1,4 +1,4 @@
-import { api } from "@/api/client";
+import { api, okMessage } from "@/api/client";
 import { fetchAllPages } from "@/api/pages";
 
 /** Un enseignement : une matière donnée dans une classe par un enseignant */
@@ -102,4 +102,21 @@ export async function getEnseignement(publicKey: string): Promise<Enseignement> 
     (await getEnseignements()).find((e) => e.public_key === publicKey);
   if (!known) throw new Error("Enseignement introuvable");
   return known;
+}
+
+/** Corps de POST /enseignements : public_key de la classe, de la matière et de l'enseignant (noms des champs du serveur) */
+export type EnseignementInput = {
+  classe: string;
+  matiere: string;
+  /** Facultatif, comme sur le site */
+  enseignant?: string;
+  is_pp: boolean;
+  coef: number;
+  volum_horai?: number;
+};
+
+/** Crée un enseignement et renvoie le message du serveur */
+export async function createEnseignement(input: EnseignementInput) {
+  const { data } = await api.post("/enseignements", input);
+  return okMessage(data, "Enseignement créé avec succès.");
 }
