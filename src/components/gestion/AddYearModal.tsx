@@ -120,7 +120,7 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
     if (saving) return;
     const next: Errors = {};
 
-    if (!school)
+    if (!school && !hideSchool)
       next.school = hideSchool
         ? "Établissement du compte introuvable : reconnectez-vous puis réessayez"
         : "Choisis un établissement";
@@ -140,13 +140,18 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
     setSaving(true);
     setSaveError("");
     try {
-      await onSave({
-        name: label,
-        debut: toISO(start!),
-        fin: toISO(end!),
-        is_active: active ? 1 : 0,
-        etablissement: school,
-      });
+      // Admin école : le corps du site, { name, debut, fin }
+      await onSave(
+        hideSchool
+          ? { name: label, debut: toISO(start!), fin: toISO(end!) }
+          : {
+              name: label,
+              debut: toISO(start!),
+              fin: toISO(end!),
+              is_active: active ? 1 : 0,
+              etablissement: school,
+            },
+      );
     } catch (error) {
       const message = apiErrorMessage(error);
       setSaveError(message);
@@ -154,6 +159,30 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
       setSaving(false);
     }
   };
+
+  // Libellé automatique (non modifiable) ; admin école : en premier, comme sur le site
+  const libelle = (
+    <View className="mb-4">
+      <Text className="mb-2 font-inter-semibold text-[15px] text-ink">
+        Libellé
+      </Text>
+      <View className="h-[54px] flex-row items-center gap-2.5 rounded-2xl border border-line bg-soft px-3.5">
+        <Ionicons name="pricetag-outline" size={20} color="#2B5EA8" />
+        <Text
+          className={`flex-1 text-[16px] ${
+            label ? "font-inter-bold text-primary" : "font-inter text-[#9AA7B8]"
+          }`}
+        >
+          {label || "Généré à partir des dates"}
+        </Text>
+        <View className="rounded-full bg-white px-2.5 py-1">
+          <Text className="font-inter-semibold text-[11px] text-primary">
+            Automatique
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
 
   return (
     <View className="flex-1 bg-white">
@@ -170,7 +199,7 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
             {isEdit && year
               ? `${year.name} · ${year.etab_name}`
               : hideSchool
-                ? "Renseignez les dates de l'année"
+                ? "Créez une nouvelle année scolaire"
                 : "Renseigne l'établissement et les dates"}
           </Text>
         </View>
@@ -190,6 +219,15 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {hideSchool && (
+          <>
+            {libelle}
+            <Text className="-mt-2 mb-4 font-inter text-xs italic text-muted">
+              Ce champ sera rempli automatiquement à partir des dates choisies
+            </Text>
+          </>
+        )}
+
         {!hideSchool && (
           <Select
             label="Établissement"
@@ -205,7 +243,7 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
         )}
 
         <DateField
-          label="Date de début"
+          label={hideSchool ? "Date début" : "Date de début"}
           value={start}
           defaultValue={new Date()}
           onChange={(d) => {
@@ -216,7 +254,7 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
         />
 
         <DateField
-          label="Date de fin"
+          label={hideSchool ? "Date fin" : "Date de fin"}
           value={end}
           defaultValue={
             start ? new Date(start.getFullYear() + 1, 5, 25) : undefined
@@ -229,62 +267,46 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
           error={errors.end}
         />
 
-        {/* Libellé automatique (non modifiable) */}
-        <View className="mb-4">
-          <Text className="mb-2 font-inter-semibold text-[15px] text-ink">
-            Libellé
-          </Text>
-          <View className="h-[54px] flex-row items-center gap-2.5 rounded-2xl border border-line bg-soft px-3.5">
-            <Ionicons name="pricetag-outline" size={20} color="#2B5EA8" />
-            <Text
-              className={`flex-1 text-[16px] ${
-                label
-                  ? "font-inter-bold text-primary"
-                  : "font-inter text-[#9AA7B8]"
+        {!hideSchool && libelle}
+
+        {/* Case à cocher : Active / Inactive (super admin ; absente du formulaire du site pour l'admin école) */}
+        {!hideSchool && (
+          <Pressable
+            onPress={() => setActive((v) => !v)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: active }}
+            className="flex-row items-center gap-3 rounded-2xl border border-line bg-field p-3.5 active:opacity-90"
+          >
+            <View
+              className={`h-6 w-6 items-center justify-center rounded-md border-2 ${
+                active
+                  ? "border-primary bg-primary"
+                  : "border-[#9AA7B8] bg-white"
               }`}
             >
-              {label || "Généré à partir des dates"}
-            </Text>
-            <View className="rounded-full bg-white px-2.5 py-1">
-              <Text className="font-inter-semibold text-[11px] text-primary">
-                Automatique
+              {active && (
+                <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+              )}
+            </View>
+            <View className="flex-1">
+              <Text className="font-inter-semibold text-[15px] text-ink">
+                Année active
+              </Text>
+              <Text className="font-inter text-xs text-muted">
+                Cochée : Active · Décochée : Inactive
               </Text>
             </View>
-          </View>
-        </View>
-
-        {/* Case à cocher : Active / Inactive */}
-        <Pressable
-          onPress={() => setActive((v) => !v)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: active }}
-          className="flex-row items-center gap-3 rounded-2xl border border-line bg-field p-3.5 active:opacity-90"
-        >
-          <View
-            className={`h-6 w-6 items-center justify-center rounded-md border-2 ${
-              active ? "border-primary bg-primary" : "border-[#9AA7B8] bg-white"
-            }`}
-          >
-            {active && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
-          </View>
-          <View className="flex-1">
-            <Text className="font-inter-semibold text-[15px] text-ink">
-              Année active
-            </Text>
-            <Text className="font-inter text-xs text-muted">
-              Cochée : Active · Décochée : Inactive
-            </Text>
-          </View>
-          <View
-            className={`rounded-full px-3 py-1 ${active ? "bg-green-100" : "bg-slate-100"}`}
-          >
-            <Text
-              className={`font-inter-semibold text-xs ${active ? "text-green-700" : "text-muted"}`}
+            <View
+              className={`rounded-full px-3 py-1 ${active ? "bg-green-100" : "bg-slate-100"}`}
             >
-              {active ? "Active" : "Inactive"}
-            </Text>
-          </View>
-        </Pressable>
+              <Text
+                className={`font-inter-semibold text-xs ${active ? "text-green-700" : "text-muted"}`}
+              >
+                {active ? "Active" : "Inactive"}
+              </Text>
+            </View>
+          </Pressable>
+        )}
       </ScrollView>
 
       {/* Bouton fixe en bas */}
@@ -303,7 +325,9 @@ function YearForm({ year, existing, onClose, onSave }: FormProps) {
               ? "Enregistrement…"
               : isEdit
                 ? "Enregistrer les modifications"
-                : "Enregistrer l'année scolaire"
+                : hideSchool
+                  ? "Créer"
+                  : "Enregistrer l'année scolaire"
           }
           onPress={submit}
         />

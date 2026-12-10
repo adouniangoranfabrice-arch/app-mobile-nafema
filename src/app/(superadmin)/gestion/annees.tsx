@@ -1,8 +1,8 @@
 import { SkeletonList } from "@/components/ui/Skeleton";
 import {
   Annee,
-  ANNEE_STATUS,
-  anneeStatus,
+  ANNEE_PHASE,
+  anneePhase,
   createAnnee,
   deleteAnnee,
   updateAnnee,
@@ -16,10 +16,10 @@ import { useAnnees } from "@/hooks/use-annees";
 import { useGestion } from "@/hooks/use-gestion";
 import { fromISO } from "@/organisation/helpers";
 import { confirmDeleteYear } from "@/utils/confirm";
-import { formatDate } from "@/utils/dates";
+import { formatDate, formatDateTime } from "@/utils/dates";
 import { normalize } from "@/utils/text";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -39,13 +39,13 @@ export default function Annees() {
   const insets = useSafeAreaInsets();
   const { annees, status, hasMore, loadMore, refresh, retry } = useAnnees();
   const { canEdit, href } = useGestion();
+  // Admin école : comme sur le site, voir et modifier (pas de suppression), sans le nom de l'établissement
+  const adminSchool = useSegments()[0] === "(adminschool)";
 
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Annee | null>(null);
   const q = normalize(query);
-
-  const activeCount = annees.filter((a) => anneeStatus(a) === "active").length;
 
   // Recherche par libellé, établissement ou statut (sans tenir compte des accents)
   const visible = useMemo(
@@ -53,7 +53,7 @@ export default function Annees() {
       annees.filter((a) => {
         if (!q) return true;
         const haystack = normalize(
-          `${a.name} ${a.etab_name} ${ANNEE_STATUS[anneeStatus(a)].label}`,
+          `${a.name} ${a.etab_name} ${ANNEE_PHASE[anneePhase(a)].label}`,
         );
         return haystack.includes(q);
       }),
@@ -100,9 +100,7 @@ export default function Annees() {
 
   const summary = loading
     ? "Chargement…"
-    : `${annees.length}${hasMore ? "+" : ""} année${plural(annees.length)}${
-        hasMore ? "" : ` · ${activeCount} active${plural(activeCount)}`
-      }`;
+    : `${visible.length}${hasMore ? "+" : ""} année${plural(visible.length)} affichée${plural(visible.length)}`;
 
   return (
     <View className="flex-1 bg-page">
@@ -135,7 +133,7 @@ export default function Annees() {
           <SearchBar
             value={query}
             onChangeText={setQuery}
-            placeholder="Rechercher une année ou un établissement"
+            placeholder={adminSchool ? "Rechercher par libellé…" : "Rechercher une année ou un établissement"}
           />
 
           {/* Bouton d'ajout */}
@@ -146,7 +144,7 @@ export default function Annees() {
             >
               <Ionicons name="add" size={22} color="#FFFFFF" />
               <Text className="font-inter-semibold text-base text-white">
-                Ajouter une année scolaire
+                Nouvelle année
               </Text>
             </Pressable>
           )}
@@ -178,6 +176,8 @@ export default function Annees() {
             <AnneeCard
               annee={item}
               canEdit={canEdit}
+              canDelete={canEdit && !adminSchool}
+              showSchool={!adminSchool}
               onOpen={() => openDetail(item)}
               onEdit={() => setEditing(item)}
               onDelete={() => askDelete(item)}
@@ -260,54 +260,58 @@ export default function Annees() {
 function AnneeCard({
   annee,
   canEdit,
+  canDelete,
+  showSchool,
   onOpen,
   onEdit,
   onDelete,
 }: {
   annee: Annee;
   canEdit: boolean;
+  canDelete: boolean;
+  showSchool: boolean;
   onOpen: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const key = anneeStatus(annee);
-  const st = ANNEE_STATUS[key];
+  const key = anneePhase(annee);
+  const st = ANNEE_PHASE[key];
 
   return (
     <View
       className={`gap-3 rounded-3xl border-[1.5px] bg-white p-4 shadow-sm ${
-        key === "active" ? "border-primary" : "border-transparent"
+        key === "current" ? "border-primary" : "border-transparent"
       }`}
     >
       {/* Un clic sur la partie haute ouvre le détail */}
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${annee.name}, ${annee.etab_name}, ${st.label}`}
-        className="flex-row items-center gap-3 active:opacity-80"
+        accessibilityLabel={`${annee.name}, ${st.label}`}
+        className="gap-3 active:opacity-80"
       >
-        <View className="h-11 w-11 items-center justify-center rounded-xl bg-soft">
-          <Ionicons name="calendar-outline" size={20} color="#2B5EA8" />
+        <View className="flex-row items-center gap-3">
+          <View className="h-11 w-11 items-center justify-center rounded-xl bg-soft">
+            <Ionicons name="calendar-outline" size={20} color="#2B5EA8" />
+          </View>
+          <View className="flex-1">
+            <Text className="font-inter-bold text-[17px] text-ink">{annee.name}</Text>
+            {showSchool && !!annee.etab_name && (
+              <Text numberOfLines={1} className="font-inter-semibold text-xs text-primary">
+                {annee.etab_name}
+              </Text>
+            )}
+          </View>
+          <View className={`rounded-full px-3 py-1 ${st.badge}`}>
+            <Text className={`font-inter-semibold text-xs ${st.text}`}>{st.label}</Text>
+          </View>
         </View>
-        <View className="flex-1">
-          <Text className="font-inter-bold text-[17px] text-ink">
-            {annee.name}
-          </Text>
-          <Text
-            numberOfLines={1}
-            className="font-inter-semibold text-xs text-primary"
-          >
-            {annee.etab_name}
-          </Text>
-          <Text className="font-inter text-xs text-muted">
-            {formatDate(fromISO(annee.debut))} –{" "}
-            {formatDate(fromISO(annee.fin))}
-          </Text>
-        </View>
-        <View className={`rounded-full px-3 py-1 ${st.badge}`}>
-          <Text className={`font-inter-semibold text-xs ${st.text}`}>
-            {st.label}
-          </Text>
+
+        {/* Les colonnes du site : début, fin, date de création */}
+        <View className="flex-row flex-wrap gap-y-2">
+          <Info label="Début" value={annee.debut ? formatDate(fromISO(annee.debut)) : "—"} />
+          <Info label="Fin" value={annee.fin ? formatDate(fromISO(annee.fin)) : "—"} />
+          <Info label="Date de création" value={annee.cree_le ? formatDateTime(annee.cree_le) || annee.cree_le : "—"} />
         </View>
       </Pressable>
 
@@ -315,23 +319,27 @@ function AnneeCard({
         <>
           <View className="h-px bg-line" />
 
-          {/* Voir / Modifier / Supprimer */}
+          {/* Voir / Modifier (/ Supprimer pour le super admin) */}
           <View className="flex-row gap-2">
             <ActionButton icon="eye-outline" label="Voir" onPress={onOpen} />
-            <ActionButton
-              icon="create-outline"
-              label="Modifier"
-              onPress={onEdit}
-            />
-            <ActionButton
-              icon="trash-outline"
-              label="Supprimer"
-              variant="danger"
-              onPress={onDelete}
-            />
+            <ActionButton icon="create-outline" label="Modifier" onPress={onEdit} />
+            {canDelete && (
+              <ActionButton icon="trash-outline" label="Supprimer" variant="danger" onPress={onDelete} />
+            )}
           </View>
         </>
       )}
+    </View>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="w-1/2 pr-2">
+      <Text className="font-inter text-[11px] text-muted">{label}</Text>
+      <Text numberOfLines={1} className="font-inter-semibold text-[13px] text-ink">
+        {value}
+      </Text>
     </View>
   );
 }

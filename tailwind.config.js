@@ -6,8 +6,8 @@ module.exports = {
   // Sur le web, NativeWind plante au chargement en développement avec le mode "media" par défaut
   darkMode: "class",
   content: [
-    "./src/app/**/*.{js,jsx,ts,tsx}",
-    "./src/components/**/*.{js,jsx,ts,tsx}",
+    // Tout src : des classes sont aussi écrites dans src/api, src/organisation, src/utils…
+    "./src/**/*.{js,jsx,ts,tsx}",
   ],
   presets: [require("nativewind/preset")],
   theme: {

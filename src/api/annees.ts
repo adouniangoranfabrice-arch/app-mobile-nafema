@@ -11,6 +11,10 @@ export type Annee = {
   etab_public_key: string;
   etab_name: string;
   cree_le: string;
+  /** Pas encore commencée (date de début à venir) */
+  is_future?: boolean;
+  /** Date de fin passée */
+  is_past?: boolean;
 };
 
 type AnneesResponse = {
@@ -40,13 +44,16 @@ export function getAllAnnees() {
   return fetchAllPages<Annee>("/annees", (a) => a.public_key);
 }
 
-/** Ce qu'on envoie pour créer ou modifier une année */
+/**
+ * Ce qu'on envoie pour créer ou modifier une année.
+ * Admin école : seulement { name, debut, fin } (corps de POST /annees), l'établissement est celui du compte.
+ */
 export type AnneeData = {
   name: string;
   debut: string;
   fin: string;
-  is_active: number;
-  etablissement: string; // public_key de l'établissement
+  is_active?: number;
+  etablissement?: string; // public_key de l'établissement (super admin)
 };
 
 /** Crée une année et renvoie le message de confirmation du serveur, s'il y en a un */
@@ -71,3 +78,24 @@ export const ANNEE_STATUS = {
 
 export const anneeStatus = (a: Pick<Annee, "is_active" | "is_closed">) =>
   a.is_closed ? "closed" : a.is_active ? "active" : "inactive";
+
+/** Où en est l'année, comme sur le site : Non démarrée, En cours, Terminée, Clôturée (ou Inactive) */
+export const ANNEE_PHASE = {
+  // Une couleur par statut : orange (à venir), vert (en cours), bleu (terminée), rouge (clôturée), gris (inactive)
+  future: { label: "Non démarrée", badge: "bg-[#FFEBD2]", text: "text-[#9A4B00]" },
+  current: { label: "En cours", badge: "bg-green-100", text: "text-green-700" },
+  past: { label: "Terminée", badge: "bg-blue-100", text: "text-blue-700" },
+  closed: { label: "Clôturée", badge: "bg-red-100", text: "text-red-700" },
+  inactive: { label: "Inactive", badge: "bg-slate-100", text: "text-slate-600" },
+} as const;
+
+export const anneePhase = (a: Annee): keyof typeof ANNEE_PHASE =>
+  a.is_closed
+    ? "closed"
+    : a.is_future
+      ? "future"
+      : a.is_past
+        ? "past"
+        : a.is_active
+          ? "current"
+          : "inactive";
