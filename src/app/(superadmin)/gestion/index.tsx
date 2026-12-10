@@ -1,3 +1,4 @@
+import { getMe } from "@/api/auth";
 import FixedHeader from "@/components/ui/FixedHeader";
 import { Stagger } from "@/components/ui/MotionView";
 import { useCompetences } from "@/context/CompetencesContext";
@@ -16,7 +17,7 @@ import type { EntityKey } from "@/organisation/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
   LayoutAnimation,
   Pressable,
@@ -510,15 +511,71 @@ const SUPER_ADMIN_ORGANISATION: EntityKey[] = [
   "matieres",
 ];
 
+/** Admin école : le menu « Organisation scolaire » du site, dans le même ordre */
+function AdminSchoolOrganisation() {
+  const router = useRouter();
+  const { href } = useGestion();
+  const [school, setSchool] = useState<{ public_key: string; name: string } | null>(null);
+  useEffect(() => {
+    getMe()
+      .then((me) => setSchool(me?.etablissement ?? null))
+      .catch(() => setSchool(null));
+  }, []);
+
+  const rows: { icon: keyof typeof Ionicons.glyphMap; title: string; summary: string; screen: string; params?: Record<string, string> }[] = [
+    {
+      icon: "business-outline",
+      title: "Établissements",
+      summary: school?.name || "Votre établissement",
+      screen: "etablissement-detail",
+      params: school ? { public_key: school.public_key, name: school.name } : undefined,
+    },
+    { icon: "layers-outline", title: "Niveaux", summary: "Liste des niveaux", screen: "niveaux" },
+    { icon: "list-outline", title: "Cycles", summary: "Liste des cycles", screen: "cycles" },
+    { icon: "git-branch-outline", title: "Séries", summary: "Liste des séries", screen: "series" },
+    {
+      icon: "git-network-outline",
+      title: "Établissements & Cycles",
+      summary: "Cycles de l'établissement",
+      screen: "etablissements-cycles",
+    },
+    { icon: "easel-outline", title: "Salles", summary: "Liste des salles", screen: "salles" },
+    { icon: "calendar-outline", title: "Emploi du temps", summary: "Bientôt disponible", screen: "emploi-du-temps" },
+    { icon: "people-outline", title: "Classes", summary: "Liste des classes", screen: "classes" },
+    { icon: "book-outline", title: "Matières", summary: "Liste des matières", screen: "matieres" },
+    { icon: "reader-outline", title: "Programmes", summary: "Bientôt disponible", screen: "programmes" },
+    { icon: "library-outline", title: "Enseignements", summary: "Bientôt disponible", screen: "enseignements" },
+  ];
+
+  return (
+    <AccordionCard icon="git-network-outline" title="Organisation scolaire" subtitle={`${rows.length} rubriques`}>
+      {rows.map((row) => (
+        <LinkRow
+          key={row.screen}
+          icon={row.icon}
+          title={row.title}
+          summary={row.summary}
+          onPress={() => {
+            if (row.screen === "etablissement-detail" && !row.params) return;
+            router.push(href(row.screen, row.params));
+          }}
+        />
+      ))}
+    </AccordionCard>
+  );
+}
+
 function OrganisationManagement() {
   const router = useRouter();
   const { records } = useOrganisation();
   const { canOpen, canUse, href } = useGestion();
   // Super admin : seulement ces rubriques (salles et classes restent à l’admin école, qui garde tout)
   const superAdmin = useSegments()[0] === "(superadmin)";
+  const adminSchool = useSegments()[0] === "(adminschool)";
   const keys = ENTITY_KEYS.filter(canUse).filter(
     (k) => !superAdmin || SUPER_ADMIN_ORGANISATION.includes(k),
   );
+  if (adminSchool) return <AdminSchoolOrganisation />;
 
   return (
     <AccordionCard
