@@ -1,4 +1,5 @@
 import { api } from "@/api/client";
+import { fetchAllPages } from "@/api/pages";
 import type { CursorPage } from "@/hooks/use-cursor-pages";
 
 /** Une matière (GET /matieres) */
@@ -57,3 +58,9 @@ export const categorieLabel = (c: string) =>
   ({ PRESCOLAIRE: "Préscolaire", PRIMAIRE: "Primaire", SECONDAIRE: "Secondaire", COLLEGE: "Collège", LYCEE: "Lycée" })[
     c.toUpperCase()
   ] ?? (c ? c.charAt(0) + c.slice(1).toLowerCase() : "Catégorie non précisée");
+
+/** Toutes les matières (listes de choix) */
+export async function getAllMatieres() {
+  const raw = await fetchAllPages<Raw>("/matieres", (m) => m.public_key ?? JSON.stringify(m));
+  return raw.map(toMatiere);
+}
