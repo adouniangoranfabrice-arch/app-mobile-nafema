@@ -255,10 +255,14 @@ export async function deleteClasse(publicKey: string) {
   return data?.message || "Classe supprimée avec succès.";
 }
 
-/** Ouvre une classe fermée (POST /classes/{classe}/ouvrir) et renvoie le message du serveur s'il y en a un */
+/**
+ * Ouvre une classe fermée (POST /classes/{classe}/ouvrir) et renvoie le message du serveur s'il y en a un.
+ * Le serveur valide aussi un champ « classe » : sans lui, il répond 422 « Classe introuvable ».
+ */
 export async function ouvrirClasse(publicKey: string) {
   const { data } = await api.post<{ message?: string }>(
     `/classes/${encodeURIComponent(publicKey)}/ouvrir`,
+    { classe: publicKey },
   );
   return data?.message || "Classe ouverte avec succès.";
 }

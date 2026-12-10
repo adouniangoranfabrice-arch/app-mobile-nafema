@@ -123,7 +123,12 @@ export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
     if (!opening) return;
     setOpenBusy(true);
     try {
-      const message = await ouvrirClasse(opening.public_key);
+      const key = opening.public_key;
+      const message = await ouvrirClasse(key);
+      // La classe passe tout de suite au vert « Ouverte », puis la liste se recharge
+      setClasses((all) =>
+        all.map((c) => (c.public_key === key ? { ...c, status: "ouvert" } : c)),
+      );
       setOpening(null);
       load("refreshing");
       showToast(message);
@@ -276,10 +281,10 @@ export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
                     </Text>
                     {st && (
                       <View
-                        className={`rounded-full px-3 py-1 ${st.open === false ? "bg-red-600" : st.open ? "bg-green-100" : "bg-slate-100"}`}
+                        className={`rounded-full px-3 py-1 ${st.open === false ? "bg-red-600" : st.open ? "bg-green-600" : "bg-slate-100"}`}
                       >
                         <Text
-                          className={`font-inter-semibold text-xs ${st.open === false ? "text-white" : st.open ? "text-green-700" : "text-muted"}`}
+                          className={`font-inter-semibold text-xs ${st.open === false ? "text-white" : st.open ? "text-white" : "text-muted"}`}
                         >
                           {st.label}
                         </Text>

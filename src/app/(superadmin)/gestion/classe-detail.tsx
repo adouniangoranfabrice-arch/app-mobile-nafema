@@ -369,10 +369,10 @@ function InfoRow({
         <Skeleton width={110} height={14} />
       ) : tone ? (
         <View
-          className={`rounded-full px-3 py-1 ${tone === "closed" ? "bg-red-600" : "bg-green-100"}`}
+          className={`rounded-full px-3 py-1 ${tone === "closed" ? "bg-red-600" : "bg-green-600"}`}
         >
           <Text
-            className={`font-inter-semibold text-[13px] ${tone === "closed" ? "text-white" : "text-green-700"}`}
+            className="font-inter-semibold text-[13px] text-white"
           >
             {value}
           </Text>
