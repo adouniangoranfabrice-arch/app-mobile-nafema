@@ -61,7 +61,7 @@ export default function AdminHome() {
   const girls = eleves?.filter((e) => e.gender === "F").length ?? 0;
   const boys = eleves?.filter((e) => e.gender === "M").length ?? 0;
 
-  // Enseignants : les personnels dont la profession est « Enseignant »
+  // Personnels (total) ; parmi eux, les enseignants : profession « Enseignant »
   const personnels = data?.personnels ?? null;
   const teachers = personnels?.filter((p) => normalize(p.profession).startsWith("enseignant")).length ?? 0;
 
@@ -246,12 +246,12 @@ export default function AdminHome() {
                 }
               />
               <StatCard
-                value={v(personnels ? String(teachers) : "—")}
-                icon={<Ionicons name="easel-outline" size={20} color="#6B7A90" />}
-                label="Enseignants"
+                value={v(personnels ? String(personnels.length) : "—")}
+                icon={<Ionicons name="briefcase-outline" size={20} color="#6B7A90" />}
+                label="Personnels"
                 sub={
                   personnels
-                    ? `${personnels.length} personnel${plural(personnels.length)} au total`
+                    ? `dont ${teachers} enseignant${plural(teachers)}`
                     : "Liste des personnels indisponible"
                 }
                 onPress={() => go(gestion("personnels"))}
