@@ -1,4 +1,4 @@
-import { api } from "@/api/client";
+import { api, okMessage } from "@/api/client";
 import { fetchAllPages } from "@/api/pages";
 
 export type Salle = {
@@ -81,11 +81,12 @@ export async function getSalle(publicKey: string) {
 }
 
 /** Corps attendu par POST /salles et PUT /salles/{salle} */
+/** Corps de POST /salles : code (slug) vide = généré par le serveur ; champs vides non envoyés */
 export type SalleInput = {
-  slug: string;
+  slug?: string;
   name: string;
-  capacity: number;
-  type_salle: string;
+  capacity?: number;
+  type_salle?: string;
 };
 
 /** Crée une salle et renvoie le message de confirmation du serveur */
@@ -101,4 +102,10 @@ export async function updateSalle(publicKey: string, salle: SalleInput) {
     salle,
   );
   return data?.message || "Salle modifiée avec succès.";
+}
+
+/** Supprime une salle (identifiée par sa public_key) et renvoie le message du serveur */
+export async function deleteSalle(publicKey: string) {
+  const { data } = await api.delete(`/salles/${encodeURIComponent(publicKey)}`);
+  return okMessage(data, "Salle supprimée avec succès.");
 }

@@ -1,6 +1,8 @@
 import { SkeletonList } from "@/components/ui/Skeleton";
+import { apiErrorMessage } from "@/api/client";
 import {
   createSalle,
+  deleteSalle,
   getSalles,
   Salle,
   takeSallesStale,
@@ -13,6 +15,7 @@ import SearchBar from "@/components/ui/SearchBar";
 import { showToast } from "@/components/ui/Toast";
 import { useGestion } from "@/hooks/use-gestion";
 import { IconButton } from "@/organisation/ui";
+import { confirmDelete } from "@/utils/confirm";
 import { normalize } from "@/utils/text";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -20,6 +23,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Platform,
   Pressable,
@@ -78,6 +82,17 @@ export default function Salles() {
     setAdding(false);
     setEditing(null);
   };
+
+  const remove = (s: Salle) =>
+    confirmDelete("Supprimer la salle", s.name || s.code, async () => {
+      try {
+        const message = await deleteSalle(s.public_key);
+        load("refreshing");
+        showToast(message);
+      } catch (error) {
+        Alert.alert("Suppression impossible", apiErrorMessage(error));
+      }
+    });
 
   const openDetail = (s: Salle) =>
     router.push(
@@ -200,7 +215,7 @@ export default function Salles() {
                 </Text>
               </Pressable>
 
-              {/* Actions : voir, modifier */}
+              {/* Actions : voir, modifier, supprimer */}
               <View className="flex-row items-center gap-1.5">
                 <IconButton
                   icon="eye-outline"
@@ -214,6 +229,14 @@ export default function Salles() {
                     color="#2B5EA8"
                     label="Modifier"
                     onPress={() => setEditing(item)}
+                  />
+                )}
+                {canEdit && (
+                  <IconButton
+                    icon="trash-outline"
+                    color="#DC2626"
+                    label="Supprimer"
+                    onPress={() => remove(item)}
                   />
                 )}
               </View>

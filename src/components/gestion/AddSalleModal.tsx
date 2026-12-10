@@ -73,21 +73,19 @@ function SalleForm({
     const places = capacity.trim();
     const type = typeSalle.trim();
 
-    if (!slug.trim()) next.slug = "Le code est obligatoire";
+    // Comme sur le site : seul le nom est demandé ; code vide = généré par le système
     if (!name.trim()) next.name = "Le nom est obligatoire";
-    if (!places) next.capacity = "La capacité est obligatoire";
-    else if (!/^\d+$/.test(places))
+    if (places && !/^\d+$/.test(places))
       next.capacity = "La capacité doit être un nombre entier";
-    if (!type) next.type_salle = "Le type de salle est obligatoire";
 
     setErrors(next);
     if (Object.keys(next).length > 0) return false;
 
     save({
-      slug: slug.trim(),
       name: name.trim(),
-      capacity: Number(places),
-      type_salle: type,
+      ...(slug.trim() ? { slug: slug.trim() } : {}),
+      ...(places ? { capacity: Number(places) } : {}),
+      ...(type ? { type_salle: type } : {}),
     });
     return true;
   };
@@ -95,30 +93,16 @@ function SalleForm({
   return (
     <FormSheet
       title={isEdit ? "Modifier la salle" : "Nouvelle salle"}
-      subtitle={isEdit && salle ? salle.name : "Créez une nouvelle salle"}
+      subtitle={isEdit && salle ? salle.name : "Créez une nouvelle salle de classe"}
       submitLabel={saving ? "Envoi…" : isEdit ? "Enregistrer" : "Créer"}
       showError={hasErrors}
       onClose={onClose}
       onSubmit={submit}
     >
       <Input
-        label="Code"
-        icon="barcode-outline"
-        placeholder="Ex. LABO-01"
-        value={slug}
-        onChangeText={(t) => {
-          setSlug(t.toUpperCase());
-          clear("slug");
-        }}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        error={errors.slug}
-      />
-
-      <Input
-        label="Nom"
+        label="Nom de la salle *"
         icon="text-outline"
-        placeholder="Ex. Salle de Physique"
+        placeholder="Ex. Salle de Physique, Bâtiment B…"
         value={name}
         onChangeText={(t) => {
           setName(t);
@@ -128,9 +112,38 @@ function SalleForm({
       />
 
       <Input
-        label="Capacité"
+        label="Code de la salle"
+        icon="barcode-outline"
+        placeholder="Ex. LABO-01, S-102…"
+        value={slug}
+        onChangeText={(t) => {
+          setSlug(t.toUpperCase());
+          clear("slug");
+        }}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        error={errors.slug}
+      />
+      <Text className="-mt-2 mb-4 font-inter text-xs italic text-muted">
+        Laissez vide si vous voulez que le système génère
+      </Text>
+
+      <Input
+        label="Type de salle"
+        icon="pricetag-outline"
+        placeholder="Ex. Réunion, Salle de classe…"
+        value={typeSalle}
+        onChangeText={(t) => {
+          setTypeSalle(t);
+          clear("type_salle");
+        }}
+        error={errors.type_salle}
+      />
+
+      <Input
+        label="Capacité de la salle (places)"
         icon="people-outline"
-        placeholder="Ex. 20"
+        placeholder="Ex. 30"
         value={capacity}
         onChangeText={(t) => {
           setCapacity(t);
@@ -138,18 +151,6 @@ function SalleForm({
         }}
         keyboardType="number-pad"
         error={errors.capacity}
-      />
-
-      <Input
-        label="Type de salle"
-        icon="pricetag-outline"
-        placeholder="Ex. Laboratoire"
-        value={typeSalle}
-        onChangeText={(t) => {
-          setTypeSalle(t);
-          clear("type_salle");
-        }}
-        error={errors.type_salle}
       />
 
       {saveError ? (
