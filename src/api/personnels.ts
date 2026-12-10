@@ -170,6 +170,9 @@ export async function getPersonnels() {
 /* ---------- Détail : GET /personnels/{personnel} ---------- */
 
 export type PersonnelDetail = Personnel & {
+  /** Nom et prénoms séparés (formulaire de modification) */
+  nom: string;
+  prenoms: string;
   email: string;
   civility: string;
   sang: string;
@@ -196,6 +199,8 @@ export async function getPersonnel(publicKey: string): Promise<PersonnelDetail> 
   const pick = (...keys: string[]) => keys.map((k) => txt(raw[k])).find(Boolean) ?? "";
   return {
     ...toPersonnel(raw),
+    nom: pick("name", "nom"),
+    prenoms: pick("firstname", "prenoms"),
     email: pick("adresse_email", "email", "user_email"),
     civility: pick("civility", "civilite"),
     sang: pick("sang", "groupe_sang"),
@@ -217,4 +222,19 @@ export async function deletePersonnel(publicKey: string) {
     `/personnels/${encodeURIComponent(publicKey)}`,
   );
   return okMessage(data, "Personnel supprimé avec succès.");
+}
+
+/**
+ * Modifier un membre du personnel : PUT /personnels/{personnel} (mêmes champs que la création, supposés).
+ * Multipart pour la photo : envoyé en POST avec _method=PUT (PHP ne lit pas un multipart en PUT).
+ */
+export async function updatePersonnel(publicKey: string, input: PersonnelInput, photo: PhotoFile | null) {
+  const form = await toFormData(input, photo);
+  form.append("_method", "PUT");
+  const { data } = await api.post<{ success?: boolean; message?: string }>(
+    `/personnels/${encodeURIComponent(publicKey)}`,
+    form,
+    { headers: { "Content-Type": "multipart/form-data" }, timeout: photo ? 60000 : undefined },
+  );
+  return okMessage(data, "Personnel modifié avec succès.");
 }

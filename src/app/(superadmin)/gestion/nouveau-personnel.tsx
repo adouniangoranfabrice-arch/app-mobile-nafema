@@ -1,7 +1,7 @@
 import { apiErrorMessage } from "@/api/client";
 import { CIVILITES, GENRES } from "@/api/etablissements";
 import { GROUPES_SANGUINS, NATIONALITES } from "@/api/inscriptions";
-import { createPersonnel, PersonnelInput, PhotoFile, PROFESSIONS } from "@/api/personnels";
+import { createPersonnel, getPersonnel, PersonnelInput, PhotoFile, PROFESSIONS, updatePersonnel } from "@/api/personnels";
 import PasswordReveal from "@/components/gestion/PasswordReveal";
 import CheckboxRow from "@/components/ui/CheckboxRow";
 import DateField from "@/components/ui/DateField";
@@ -13,9 +13,9 @@ import { showToast } from "@/components/ui/Toast";
 import { toISO } from "@/organisation/helpers";
 import { PHONE_ERROR, PHONE_INPUT, isPhone, toPhone } from "@/utils/phone";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ReactNode, useCallback, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -107,6 +107,14 @@ function validate(step: Step, f: Form): Errors {
   return e;
 }
 
+/** « 1996-01-01 » ou « 01/01/1996 » → Date */
+function parseDay(v: string) {
+  const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+  const fr = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return fr ? new Date(+fr[3], +fr[2] - 1, +fr[1]) : null;
+}
+
 const toInput = (f: Form): PersonnelInput => ({
   name: f.name.trim().toUpperCase(),
   firstname: f.firstname.trim(),
@@ -133,6 +141,10 @@ export default function NouveauPersonnel() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // Avec public_key : modification d'un personnel existant (formulaire prérempli)
+  const { public_key: editKey } = useLocalSearchParams<{ public_key?: string }>();
+  const editing = !!editKey;
+  const [loadingEdit, setLoadingEdit] = useState(editing);
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [photo, setPhoto] = useState<PhotoFile | null>(null);
@@ -145,6 +157,37 @@ export default function NouveauPersonnel() {
     setAccess(null);
     router.back();
   }, [router]);
+  useEffect(() => {
+    if (!editKey) return;
+    getPersonnel(editKey)
+      .then((p) => {
+        const profession =
+          PROFESSIONS.find((x) => x.value.toLowerCase() === p.profession.toLowerCase())?.value ?? p.profession;
+        setForm({
+          name: p.nom,
+          firstname: p.prenoms,
+          sexe: p.sexe,
+          civility: p.civility,
+          birthDay: parseDay(p.birth_day),
+          birthOf: p.birth_of,
+          nationality: p.nationality || "Ivoirienne",
+          sang: p.sang,
+          email: p.email,
+          phone: p.phone,
+          residence: p.residence,
+          profession,
+          matricule: p.matricule,
+          statut: p.statut,
+          grade: p.grade,
+          speciality: p.speciality,
+          recruteLe: parseDay(p.recrute_le),
+          actif: p.active,
+        });
+      })
+      .catch((e) => showToast(apiErrorMessage(e), "error"))
+      .finally(() => setLoadingEdit(false));
+  }, [editKey]);
+
   const [step, setStep] = useState<Step>(0);
   const [visited, setVisited] = useState<Set<Step>>(new Set([0]));
 
@@ -196,6 +239,11 @@ export default function NouveauPersonnel() {
     setSaving(true);
     try {
       const input = toInput(form);
+      if (editKey) {
+        showToast(await updatePersonnel(editKey, input, photo));
+        router.back();
+        return;
+      }
       const { message, password } = await createPersonnel(input, photo);
       showToast(message);
       if (password) {
@@ -229,7 +277,9 @@ export default function NouveauPersonnel() {
             <Ionicons name="chevron-back" size={22} color="#2B5EA8" />
           </Pressable>
           <View className="flex-1">
-            <Text className="font-inter-bold text-[20px] leading-8 text-ink">Nouveau personnel</Text>
+            <Text className="font-inter-bold text-[20px] leading-8 text-ink">
+              {editing ? "Modifier le personnel" : "Nouveau personnel"}
+            </Text>
             <Text className="font-inter text-[13px] text-muted">
               Étape {step + 1} sur {STEPS.length} · {STEPS[step].title}
             </Text>
@@ -280,7 +330,13 @@ export default function NouveauPersonnel() {
           showsVerticalScrollIndicator={false}
         >
           <View className="w-full max-w-[640px] gap-4 self-center px-5">
-            {step === 0 && (
+            {loadingEdit && (
+              <View className="items-center gap-2 py-10">
+                <ActivityIndicator color="#2B5EA8" />
+                <Text className="font-inter text-[13px] text-muted">Chargement du personnel…</Text>
+              </View>
+            )}
+            {!loadingEdit && step === 0 && (
             <Section title="Identité">
               <Input
                 label="Nom *"
@@ -350,7 +406,7 @@ export default function NouveauPersonnel() {
             </Section>
             )}
 
-            {step === 1 && (
+            {!loadingEdit && step === 1 && (
             <Section title="Contact">
               <Input
                 label="E-mail *"
@@ -381,7 +437,7 @@ export default function NouveauPersonnel() {
             </Section>
             )}
 
-            {step === 2 && (
+            {!loadingEdit && step === 2 && (
             <Section title="Informations professionnelles">
               <Select
                 label="Profession *"
@@ -458,7 +514,7 @@ export default function NouveauPersonnel() {
             )}
             <Pressable
               onPress={last ? submit : next}
-              disabled={saving}
+              disabled={saving || loadingEdit}
               className={`h-[54px] flex-[1.4] flex-row items-center justify-center gap-2 rounded-2xl bg-primary active:opacity-80 ${saving ? "opacity-70" : ""}`}
             >
               {saving ? (
@@ -466,7 +522,7 @@ export default function NouveauPersonnel() {
               ) : (
                 <>
                   {last && <Ionicons name="save-outline" size={18} color="#FFFFFF" />}
-                  <Text className="font-inter-semibold text-base text-white">{last ? "Créer" : "Suivant"}</Text>
+                  <Text className="font-inter-semibold text-base text-white">{last ? (editing ? "Enregistrer" : "Créer") : "Suivant"}</Text>
                   {!last && <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />}
                 </>
               )}
