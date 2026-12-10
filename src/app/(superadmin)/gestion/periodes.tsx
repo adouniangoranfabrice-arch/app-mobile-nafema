@@ -1,4 +1,5 @@
 import { periodTypeLabel } from "@/data/academic";
+import { IconButton } from "@/organisation/ui";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { apiErrorMessage } from "@/api/client";
 import {
@@ -10,7 +11,6 @@ import {
   updatePeriode,
 } from "@/api/periodes";
 import AddPeriodModal from "@/components/gestion/AddPeriodModal";
-import ActionButton from "@/components/ui/ActionButton";
 import FixedHeader from "@/components/ui/FixedHeader";
 import PageBar from "@/components/ui/PageBar";
 import SearchBar from "@/components/ui/SearchBar";
@@ -22,7 +22,7 @@ import { confirmDeletePeriode } from "@/utils/confirm";
 import { formatDate } from "@/utils/dates";
 import { normalize } from "@/utils/text";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -41,6 +41,8 @@ const plural = (n: number) => (n > 1 ? "s" : "");
 export default function Periodes() {
   const router = useRouter();
   const { canEdit, canOpen, href } = useGestion();
+  // Admin école : comme sur le site, voir et supprimer dans la liste (la modification reste dans la fiche)
+  const adminSchool = useSegments()[0] === "(adminschool)";
   const listRef = useRef<FlatList<Periode>>(null);
   const lastRequest = useRef(0);
 
@@ -132,13 +134,12 @@ export default function Periodes() {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [page]);
 
-  const lockedCount = periodes.filter((p) => p.is_locked).length;
   const loading = status === "loading";
   const failed = status === "failed";
 
   const summary = loading
     ? "Chargement…"
-    : `${periodes.length} enregistrée${plural(periodes.length)} · ${lockedCount} verrouillée${plural(lockedCount)}`;
+    : `${visible.length} période${plural(visible.length)} affichée${plural(visible.length)}`;
 
   return (
     <View className="flex-1 bg-page">
@@ -156,7 +157,7 @@ export default function Periodes() {
           </Pressable>
           <View className="flex-1">
             <Text className="font-inter-bold text-[24px] leading-8 text-ink">
-              Périodes
+              Périodes scolaires
             </Text>
             <Text className="font-inter text-[13px] text-muted">{summary}</Text>
           </View>
@@ -169,7 +170,7 @@ export default function Periodes() {
             setQuery(t);
             setRequestedPage(1);
           }}
-          placeholder="Rechercher une période, une année, un cycle"
+          placeholder="Rechercher par libellé…"
         />
 
         {/* Bouton d'ajout */}
@@ -180,7 +181,7 @@ export default function Periodes() {
           >
             <Ionicons name="add" size={22} color="#FFFFFF" />
             <Text className="font-inter-semibold text-base text-white">
-              Ajouter une période
+              Nouvelle période
             </Text>
           </Pressable>
         )}
@@ -200,11 +201,11 @@ export default function Periodes() {
           <View className="w-full max-w-[640px] self-center px-5 pb-4">
             <PeriodeCard
               periode={item}
-              canEdit={canEdit}
+              canEdit={canEdit && !adminSchool}
               onOpen={() => openDetail(item)}
               onEdit={() => setEditing(item)}
               onDelete={
-                canOpen("suppression-periodes")
+                canOpen("suppression-periodes") || (adminSchool && canEdit)
                   ? () => remove(item)
                   : undefined
               }
@@ -315,23 +316,15 @@ function PeriodeCard({
         accessibilityLabel={p.name}
         className="flex-row items-center gap-3 active:opacity-80"
       >
+        {/* N° de la période */}
         <View className="h-11 w-11 items-center justify-center rounded-xl bg-soft">
-          <Ionicons name="layers-outline" size={20} color="#2B5EA8" />
+          <Text className="font-inter-bold text-[16px] text-primary">{p.ordre}</Text>
         </View>
-        <View className="flex-1">
+        <View className="flex-1 gap-1">
           <Text className="font-inter-bold text-[16px] text-ink">{p.name}</Text>
-          <Text
-            numberOfLines={1}
-            className="font-inter-semibold text-xs text-primary"
-          >
-            {p.annee_name}
-          </Text>
-          <Text className="font-inter text-xs text-muted">
-            {p.cycle_name} · {periodTypeLabel(p.type)} n°{p.ordre}
-          </Text>
-          <Text className="font-inter text-xs text-muted">
-            {formatDate(start)} – {formatDate(end)}
-          </Text>
+          <View className="self-start rounded-full bg-slate-100 px-2.5 py-0.5">
+            <Text className="font-inter-semibold text-xs text-ink">{periodTypeLabel(p.type)}</Text>
+          </View>
         </View>
         <View className="items-end gap-1.5">
           <View className={`rounded-full px-3 py-1 ${st.badge}`}>
@@ -350,27 +343,33 @@ function PeriodeCard({
         </View>
       </Pressable>
 
+      {/* Les colonnes du site : début, fin, cycle, année scolaire */}
+      <View className="flex-row flex-wrap gap-y-2">
+        <Info label="Début" value={formatDate(start)} />
+        <Info label="Fin" value={formatDate(end)} />
+        <Info label="Cycle" value={p.cycle_name || "—"} />
+        <Info label="Année scolaire" value={p.annee_name || "—"} />
+      </View>
+
       <View className="h-px bg-line" />
 
-      {/* Voir / Modifier / Supprimer */}
-      <View className="flex-row gap-2">
-        <ActionButton icon="eye-outline" label="Voir" onPress={onOpen} />
-        {canEdit && (
-          <ActionButton
-            icon="create-outline"
-            label="Modifier"
-            onPress={onEdit}
-          />
-        )}
-        {onDelete && (
-          <ActionButton
-            icon="trash-outline"
-            label="Supprimer"
-            variant="danger"
-            onPress={onDelete}
-          />
-        )}
+      {/* Comme sur le site : icônes voir (foncé), modifier (bleu), supprimer (rouge) */}
+      <View className="flex-row items-center justify-end gap-2">
+        <IconButton icon="eye-outline" color="#1B2A41" label="Voir" onPress={onOpen} />
+        {canEdit && <IconButton icon="create-outline" color="#2B5EA8" label="Modifier" onPress={onEdit} />}
+        {onDelete && <IconButton icon="trash-outline" color="#DC2626" label="Supprimer" onPress={onDelete} />}
       </View>
+    </View>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="w-1/2 pr-2">
+      <Text className="font-inter text-[11px] text-muted">{label}</Text>
+      <Text numberOfLines={1} className="font-inter-semibold text-[13px] text-ink">
+        {value}
+      </Text>
     </View>
   );
 }
