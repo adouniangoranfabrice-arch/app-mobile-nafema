@@ -1,10 +1,11 @@
-// Classes (GET /classes) : ajout, voir, modifier et supprimer
+// Classes (GET /classes) : ajout, voir, ouvrir et supprimer (modifier depuis le détail)
 import {
   Classe,
   createClasse,
   deleteClasse,
   getClasses,
   classeStatus,
+  ouvrirClasse,
   takeClassesStale,
   updateClasse,
 } from "@/api/classes";
@@ -12,6 +13,7 @@ import { getMe } from "@/api/auth";
 import { apiErrorMessage } from "@/api/client";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import AddClasseModal from "@/components/gestion/AddClasseModal";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import FixedHeader from "@/components/ui/FixedHeader";
 import PageBar from "@/components/ui/PageBar";
 import SearchBar from "@/components/ui/SearchBar";
@@ -63,6 +65,8 @@ export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
   const [requestedPage, setRequestedPage] = useState(1);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Classe | null>(null);
+  const [opening, setOpening] = useState<Classe | null>(null);
+  const [openBusy, setOpenBusy] = useState(false);
 
   const load = useCallback(async (next: "loading" | "refreshing") => {
     const request = ++lastRequest.current;
@@ -113,6 +117,22 @@ export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
         showToast(apiErrorMessage(error), "error");
       }
     });
+
+  // Ouverture confirmée dans la fenêtre « Ouvrir la classe »
+  const confirmOpen = async () => {
+    if (!opening) return;
+    setOpenBusy(true);
+    try {
+      const message = await ouvrirClasse(opening.public_key);
+      setOpening(null);
+      load("refreshing");
+      showToast(message);
+    } catch (error) {
+      showToast(apiErrorMessage(error), "error");
+    } finally {
+      setOpenBusy(false);
+    }
+  };
 
   // Dans l'onglet, le détail s'ouvre dans la pile de l'onglet : le retour revient à cette liste
   const detailHref = (params: Record<string, string>) =>
@@ -294,12 +314,15 @@ export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
                   />
                   {canEdit && (
                     <>
-                      <CardAction
-                        icon="create-outline"
-                        label="Modifier"
-                        tone="primary"
-                        onPress={() => setEditing(item)}
-                      />
+                      {/* Comme sur le site : la porte verte ouvre une classe fermée */}
+                      {st?.open !== true && (
+                        <CardAction
+                          icon="enter-outline"
+                          label="Ouvrir"
+                          tone="success"
+                          onPress={() => setOpening(item)}
+                        />
+                      )}
                       <CardAction
                         icon="trash-outline"
                         label="Supprimer"
@@ -368,6 +391,15 @@ export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
       />
 
       {/* Formulaire : ajout ou modification */}
+      <ConfirmDialog
+        visible={opening !== null}
+        title="Ouvrir la classe"
+        message={`Confirmer l'ouverture de « ${opening?.name ?? ""} » ?`}
+        busy={openBusy}
+        onCancel={() => setOpening(null)}
+        onConfirm={confirmOpen}
+      />
+
       <AddClasseModal
         visible={adding || editing !== null}
         classe={editing}
@@ -402,6 +434,7 @@ function Figure({ label, value }: { label: string; value: number | string | null
 const ACTION_TONES = {
   neutral: { box: "bg-page", text: "text-ink", color: "#1B2A41" },
   primary: { box: "bg-soft", text: "text-primary", color: "#2B5EA8" },
+  success: { box: "bg-green-50", text: "text-green-700", color: "#15803D" },
   danger: { box: "bg-red-50", text: "text-red-600", color: "#DC2626" },
 } as const;
 

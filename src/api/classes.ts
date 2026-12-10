@@ -243,3 +243,11 @@ export async function deleteClasse(publicKey: string) {
   );
   return data?.message || "Classe supprimée avec succès.";
 }
+
+/** Ouvre une classe fermée (POST /classes/{classe}/ouvrir) et renvoie le message du serveur s'il y en a un */
+export async function ouvrirClasse(publicKey: string) {
+  const { data } = await api.post<{ message?: string }>(
+    `/classes/${encodeURIComponent(publicKey)}/ouvrir`,
+  );
+  return data?.message || "Classe ouverte avec succès.";
+}
