@@ -72,6 +72,7 @@ export default function gestion() {
             <PersonalInformation settings={settings} />
             {others && canOpen("periodes") && <AcademicManagement />}
             {others && <SchoolingManagement />}
+            {space === "(teacher)" && <TeacherOrganisation />}
             {others && canOpen("familles") && <FamilyManagement />}
             {(canOpen("drenas") || canOpen("iepps")) && <DrenasManagement />}
             {ENTITY_KEYS.some(canUse) && <OrganisationManagement />}
@@ -237,6 +238,12 @@ function PedagogyManagement() {
           onPress={() => router.push(href("examens"))}
         />
       </ExpandRow>
+      <LinkRow
+        icon="document-attach-outline"
+        title="Types d'examens"
+        summary="Bientôt disponible"
+        onPress={() => router.push(href("types-examens"))}
+      />
     </AccordionCard>
   );
 }
@@ -309,6 +316,35 @@ function SchoolLifeManagement() {
   );
 }
 
+/* ---------- Cadre « Organisation scolaire » (enseignant) ---------- */
+
+/** Comme le menu du site de l'enseignant : emploi du temps et enseignements */
+function TeacherOrganisation() {
+  const router = useRouter();
+  const { href } = useGestion();
+
+  return (
+    <AccordionCard
+      icon="git-network-outline"
+      title="Organisation scolaire"
+      subtitle="Emploi du temps et enseignements"
+    >
+      <LinkRow
+        icon="calendar-outline"
+        title="Emploi du temps"
+        summary="Bientôt disponible"
+        onPress={() => router.push(href("emploi-du-temps"))}
+      />
+      <LinkRow
+        icon="library-outline"
+        title="Enseignements"
+        summary="Matières par classe"
+        onPress={() => router.push(href("enseignements"))}
+      />
+    </AccordionCard>
+  );
+}
+
 /* ---------- Cadre « gestion académique » ---------- */
 
 function AcademicManagement() {
@@ -363,7 +399,8 @@ function SchoolingManagement() {
       )}
       <LinkRow
         icon="people-outline"
-        title="Élèves"
+        // Enseignant : « Liste des élèves », comme sur le site
+        title={canOpen("inscriptions") ? "Élèves" : "Liste des élèves"}
         summary="Liste des élèves enregistrés"
         onPress={() => router.push(href("eleves"))}
       />
