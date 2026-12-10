@@ -157,10 +157,11 @@ export default function ProgrammeDetail() {
       </ScrollView>
 
       <EditProgrammeModal
-        visible={editing}
+        visible={editing && !!a}
         programme={a}
         onClose={() => setEditing(false)}
         onSave={async (publicKey, input) => {
+          if (!publicKey) return "";
           const message = await updateProgramme(publicKey, input);
           load("refreshing");
           return message;

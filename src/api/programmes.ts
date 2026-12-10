@@ -73,14 +73,21 @@ export async function getProgramme(publicKey: string): Promise<Programme> {
   return known;
 }
 
-/** Corps de modification (noms supposés, d'après la réponse de la liste) */
+/** Corps de POST /programmes (et de la modification) : public_key de la matière, du niveau et de la série */
 export type ProgrammeInput = {
-  matiere: string; // public_key
-  niveau: string; // public_key
-  serie: string | null; // public_key ou null
+  niveau: string;
+  serie: string | null;
+  matiere: string;
   coefficient: number;
-  volume_horaire_hebdo: number;
+  /** Heures par semaine */
+  volume_horaire: number;
 };
+
+/** Créer un programme : POST /programmes */
+export async function createProgramme(input: ProgrammeInput) {
+  const { data } = await api.post<{ success?: boolean; message?: string }>("/programmes", input);
+  return okMessage(data, "Programme créé avec succès.");
+}
 
 /** Modifier un programme : PUT /programmes/{programme} */
 export async function updateProgramme(publicKey: string, input: ProgrammeInput) {

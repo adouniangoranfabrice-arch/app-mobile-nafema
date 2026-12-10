@@ -1,5 +1,5 @@
 import { apiErrorMessage } from "@/api/client";
-import { deleteProgramme, getProgrammes, Programme, updateProgramme } from "@/api/programmes";
+import { createProgramme, deleteProgramme, getProgrammes, Programme, updateProgramme } from "@/api/programmes";
 import EditProgrammeModal from "@/components/gestion/EditProgrammeModal";
 import PedagogyList from "@/components/gestion/PedagogyList";
 import { showToast } from "@/components/ui/Toast";
@@ -21,7 +21,8 @@ export default function Programmes() {
   const { items: programmes, status, refreshing, error, retry, refresh } = useApiList(getProgrammes, {
     reloadOnFocus: true,
   });
-  const [editing, setEditing] = useState<Programme | null>(null);
+  // Formulaire : null fermé, "new" nouveau programme, sinon le programme à modifier
+  const [editing, setEditing] = useState<Programme | "new" | null>(null);
 
   const open = (p: Programme) =>
     router.push(href("programme-detail", { public_key: p.public_key, name: p.matiere }));
@@ -81,14 +82,15 @@ export default function Programmes() {
         errorMessage={error}
         refreshing={refreshing}
         onRefresh={refresh}
+        {...(canEdit ? { addLabel: "Nouveau programme", onAdd: () => setEditing("new") } : {})}
       />
 
       <EditProgrammeModal
         visible={editing !== null}
-        programme={editing}
+        programme={editing === "new" ? null : editing}
         onClose={() => setEditing(null)}
         onSave={async (publicKey, input) => {
-          const message = await updateProgramme(publicKey, input);
+          const message = publicKey ? await updateProgramme(publicKey, input) : await createProgramme(input);
           refresh();
           return message;
         }}
