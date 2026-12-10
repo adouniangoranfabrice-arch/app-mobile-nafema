@@ -1,3 +1,4 @@
+import { showDeleteConfirm } from "@/components/ui/ConfirmDialog";
 import { Alert } from "react-native";
 import { EntityConfig } from "./types";
 
@@ -53,24 +54,21 @@ export function confirmDeleteRecord(
   config: EntityConfig,
   name: string,
   used: { title: string; count: number }[],
-  onConfirm: () => void,
+  onConfirm: () => void | Promise<unknown>,
 ) {
   if (used.length > 0) {
     Alert.alert(
       "Suppression impossible",
       `${name} est utilisé${config.feminine ? "e" : ""} dans : ${used
         .map((u) => `${u.title} (${u.count})`)
-        .join(", ")}.\n\nSupprime d'abord ces éléments.`,
+        .join(", ")}.\n\nSupprimez d'abord ces éléments.`,
     );
     return;
   }
 
-  Alert.alert(
-    `Supprimer ${demonstrative(config)} ${config.singular} ?`,
-    `${name}${config.deleteNote ? `\n\n${config.deleteNote}` : ""}\n\nCette action est irréversible.`,
-    [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: onConfirm },
-    ],
+  showDeleteConfirm(
+    `Supprimer ${demonstrative(config)} ${config.singular}`,
+    `Confirmer la suppression de « ${name} » ?${config.deleteNote ? ` ${config.deleteNote}` : ""} Cette action est irréversible.`,
+    onConfirm,
   );
 }

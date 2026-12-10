@@ -5,6 +5,7 @@
 //   useFonts,
 // } from "@expo-google-fonts/inter";
 import AnimatedSplash from "@/components/AnimatedSplash";
+import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 import { ToastHost } from "@/components/ui/Toast";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
@@ -60,6 +61,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: PAGE_BACKGROUND[scheme] },
         }}
       />
+      <ConfirmHost />
       <ToastHost />
     </View>
   );

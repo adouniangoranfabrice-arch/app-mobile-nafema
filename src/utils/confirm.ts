@@ -1,88 +1,79 @@
 import { Annee } from "@/api/annees";
 import { Cycle } from "@/api/cycles";
 import { Periode } from "@/api/periodes";
+import { showDeleteConfirm } from "@/components/ui/ConfirmDialog";
 import { Drena } from "@/data/drenas";
 import { Student, fullName } from "@/data/students";
 import { Alert } from "react-native";
 
-export function confirmDeleteYear(annee: Annee, onConfirm: () => void) {
-  Alert.alert(
-    "Supprimer cette année scolaire ?",
-    `${annee.name} · ${annee.etab_name}\n\nCette action est irréversible.`,
-    [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: onConfirm },
-    ],
+/** Action lancée après confirmation : si elle renvoie une promesse, la fenêtre attend sa fin */
+type OnConfirm = () => void | Promise<unknown>;
+
+/** Toutes les suppressions : la fenêtre du site, avec un bouton Supprimer rouge */
+function askDelete(title: string, label: string, onConfirm: OnConfirm) {
+  showDeleteConfirm(
+    title.replace(/\s*\?$/, ""),
+    `Confirmer la suppression de « ${label} » ? Cette action est irréversible.`,
+    onConfirm,
   );
 }
 
-export function confirmDeleteStudent(student: Student, onConfirm: () => void) {
-  Alert.alert(
-    "Supprimer cet élève ?",
-    `${fullName(student)} · ${student.school}\n\nCette action est irréversible.`,
-    [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: onConfirm },
-    ],
+export function confirmDeleteYear(annee: Annee, onConfirm: OnConfirm) {
+  askDelete(
+    "Supprimer l'année scolaire",
+    annee.etab_name ? `${annee.name} · ${annee.etab_name}` : annee.name,
+    onConfirm,
+  );
+}
+
+export function confirmDeleteStudent(student: Student, onConfirm: OnConfirm) {
+  askDelete(
+    "Supprimer l'élève",
+    `${fullName(student)} · ${student.school}`,
+    onConfirm,
   );
 }
 
 export function confirmDeletePeriode(
   periode: Pick<Periode, "name" | "cycle_name" | "is_locked">,
-  onConfirm: () => void,
+  onConfirm: OnConfirm,
 ) {
   // Une période verrouillée ne peut pas être supprimée
   if (periode.is_locked) {
     Alert.alert(
       "Période verrouillée",
-      "Déverrouille cette période (en la modifiant) avant de pouvoir la supprimer.",
+      "Déverrouillez cette période (en la modifiant) avant de pouvoir la supprimer.",
     );
     return;
   }
 
-  Alert.alert(
-    "Supprimer cette période ?",
-    `${periode.name} · ${periode.cycle_name}\n\nCette action est irréversible.`,
-    [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: onConfirm },
-    ],
+  askDelete(
+    "Supprimer la période",
+    periode.cycle_name ? `${periode.name} · ${periode.cycle_name}` : periode.name,
+    onConfirm,
   );
 }
 
-export function confirmDeleteCycle(cycle: Cycle, onConfirm: () => void) {
-  Alert.alert(
-    "Supprimer ce cycle ?",
-    `${cycle.abbreviation} · ${cycle.name}\n\nCette action est irréversible.`,
-    [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: onConfirm },
-    ],
+export function confirmDeleteCycle(cycle: Cycle, onConfirm: OnConfirm) {
+  askDelete(
+    "Supprimer le cycle",
+    `${cycle.abbreviation} · ${cycle.name}`,
+    onConfirm,
   );
 }
 
-export function confirmDeleteDrena(drena: Drena, onConfirm: () => void) {
-  Alert.alert(
-    "Supprimer cette DRENA ?",
-    `${drena.slug} · ${drena.name}\n\nCette action est irréversible.`,
-    [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: onConfirm },
-    ],
-  );
+export function confirmDeleteDrena(drena: Drena, onConfirm: OnConfirm) {
+  askDelete("Supprimer la DRENA", `${drena.slug} · ${drena.name}`, onConfirm);
 }
 
 export function confirmDeleteIepp(
   iepp: { slug: string; name: string },
-  onConfirm: () => void,
+  onConfirm: OnConfirm,
 ) {
-  Alert.alert(
-    "Supprimer cette IEPP ?",
-    `${iepp.slug ? `${iepp.slug} · ` : ""}${iepp.name}\n\nCette action est irréversible.`,
-    [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: onConfirm },
-    ],
+  askDelete(
+    "Supprimer l'IEPP",
+    `${iepp.slug ? `${iepp.slug} · ` : ""}${iepp.name}`,
+    onConfirm,
   );
 }
 
@@ -90,10 +81,7 @@ export function confirmDeleteIepp(
 export function confirmDelete(
   title: string,
   label: string,
-  onConfirm: () => void,
+  onConfirm: OnConfirm,
 ) {
-  Alert.alert(title, `${label}\n\nCette action est irréversible.`, [
-    { text: "Annuler", style: "cancel" },
-    { text: "Supprimer", style: "destructive", onPress: onConfirm },
-  ]);
+  askDelete(title, label, onConfirm);
 }
