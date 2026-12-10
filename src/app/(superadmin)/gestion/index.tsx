@@ -544,7 +544,7 @@ function AdminSchoolOrganisation() {
     { icon: "people-outline", title: "Classes", summary: "Liste des classes", screen: "classes" },
     { icon: "book-outline", title: "Matières", summary: "Liste des matières", screen: "matieres" },
     { icon: "reader-outline", title: "Programmes", summary: "Coefficients et volumes horaires", screen: "programmes" },
-    { icon: "library-outline", title: "Enseignements", summary: "Bientôt disponible", screen: "enseignements" },
+    { icon: "library-outline", title: "Enseignements", summary: "Matières par classe et enseignant", screen: "enseignements" },
   ];
 
   return (
