@@ -11,12 +11,12 @@ export type PersonnelInput = {
   name: string;
   firstname: string;
   adresse_email: string;
-  device: string;
   phone: string;
   birth_day: string; // AAAA-MM-JJ
   birth_of: string;
   residence: string;
-  city: string;
+  /** Absent du formulaire du site ; facultatif */
+  city?: string;
   sexe: string; // M | F
   civility: string; // M | Mme | Mlle | Dr | Pr
   sang: string;
@@ -209,4 +209,12 @@ export async function getPersonnel(publicKey: string): Promise<PersonnelDetail> 
         : [true, 1, "1", "true"].includes(raw.user_active as never),
     connected_at: pick("connected_at", "last_login"),
   };
+}
+
+/** Supprimer un membre du personnel : DELETE /personnels/{personnel} */
+export async function deletePersonnel(publicKey: string) {
+  const { data } = await api.delete<{ success?: boolean; message?: string }>(
+    `/personnels/${encodeURIComponent(publicKey)}`,
+  );
+  return okMessage(data, "Personnel supprimé avec succès.");
 }

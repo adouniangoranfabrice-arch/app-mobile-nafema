@@ -41,8 +41,6 @@ type Form = {
   email: string;
   phone: string;
   residence: string;
-  city: string;
-  device: string;
   profession: string;
   matricule: string;
   statut: string;
@@ -64,8 +62,6 @@ const EMPTY: Form = {
   email: "",
   phone: "",
   residence: "",
-  city: "",
-  device: "",
   profession: "",
   matricule: "",
   statut: "",
@@ -115,12 +111,10 @@ const toInput = (f: Form): PersonnelInput => ({
   name: f.name.trim().toUpperCase(),
   firstname: f.firstname.trim(),
   adresse_email: f.email.trim().toLowerCase(),
-  device: f.device,
   phone: f.phone,
   birth_day: f.birthDay ? toISO(f.birthDay) : "",
   birth_of: f.birthOf,
   residence: f.residence,
-  city: f.city,
   sexe: f.sexe,
   civility: f.civility,
   sang: f.sang,
@@ -288,7 +282,6 @@ export default function NouveauPersonnel() {
           <View className="w-full max-w-[640px] gap-4 self-center px-5">
             {step === 0 && (
             <Section title="Identité">
-              <PhotoPicker label="Photo" value={photo} onChange={setPhoto} />
               <Input
                 label="Nom *"
                 icon="person-outline"
@@ -385,20 +378,6 @@ export default function NouveauPersonnel() {
                 value={form.residence}
                 onChangeText={(t) => set("residence", t)}
               />
-              <Input
-                label="Ville"
-                icon="map-outline"
-                placeholder="Ex. Abidjan"
-                value={form.city}
-                onChangeText={(t) => set("city", t)}
-              />
-              <Input
-                label="Device"
-                icon="phone-portrait-outline"
-                placeholder="Appareil utilisé (facultatif)"
-                value={form.device}
-                onChangeText={(t) => set("device", t)}
-              />
             </Section>
             )}
 
@@ -449,6 +428,7 @@ export default function NouveauPersonnel() {
                 maximumDate={today}
                 onChange={(d) => set("recruteLe", d)}
               />
+              <PhotoPicker label="Photo" value={photo} onChange={setPhoto} />
               <CheckboxRow
                 checked={form.actif}
                 onToggle={() => set("actif", !form.actif)}
