@@ -7,6 +7,8 @@ export type Enseignement = {
   classe: string;
   classe_key: string;
   annee: string;
+  /** public_key de l'année scolaire (propre à l'établissement) */
+  annee_key: string;
   niveau: string;
   niveau_code: string;
   matiere: string;
@@ -35,6 +37,7 @@ type Raw = {
   classe_public_key?: string | null;
   classe_name?: string | null;
   annee_name?: string | null;
+  annee_public_key?: string | null;
   niveau_code?: string | null;
   niveau_name?: string | null;
   matiere_code?: string | null;
@@ -56,6 +59,7 @@ const toEnseignement = (r: Raw): Enseignement => ({
   classe: (r.classe_name ?? "").trim(),
   classe_key: r.classe_public_key ?? "",
   annee: (r.annee_name ?? "").trim(),
+  annee_key: r.annee_public_key ?? "",
   niveau: (r.niveau_name ?? "").trim(),
   niveau_code: (r.niveau_code ?? "").trim(),
   matiere: (r.matiere_name ?? "").trim(),

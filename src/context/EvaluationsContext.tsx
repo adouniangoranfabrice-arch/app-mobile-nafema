@@ -21,7 +21,6 @@ type EvaluationsContextValue = {
   error: string;
   /** Recharge depuis l'API (tirer pour actualiser, réessayer) */
   refresh: () => void;
-  addEvaluation: (data: Omit<Evaluation, "id">) => void;
 };
 
 const EvaluationsContext = createContext<EvaluationsContextValue | null>(null);
@@ -55,14 +54,9 @@ export function EvaluationsProvider({ children }: { children: ReactNode }) {
     load("refreshing");
   }, [load]);
 
-  // Création encore locale (route POST à venir) : visible jusqu'au prochain rechargement
-  const addEvaluation = useCallback((data: Omit<Evaluation, "id">) => {
-    setEvaluations((prev) => [{ ...data, id: `ev${Date.now()}` }, ...prev]);
-  }, []);
-
   const value = useMemo(
-    () => ({ evaluations, status, error, refresh, addEvaluation }),
-    [evaluations, status, error, refresh, addEvaluation],
+    () => ({ evaluations, status, error, refresh }),
+    [evaluations, status, error, refresh],
   );
 
   return (

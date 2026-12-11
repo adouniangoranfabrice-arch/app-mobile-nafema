@@ -80,3 +80,22 @@ export async function deleteEvaluation(publicKey: string) {
   const { data } = await api.delete(`/evaluations/${encodeURIComponent(publicKey)}`);
   return okMessage(data, "Évaluation supprimée avec succès.");
 }
+
+/** Corps de POST /evaluations : public_key de l'enseignement et de la période */
+export type NewEvaluationInput = {
+  enseignement: string;
+  periode: string;
+  titre: string;
+  type: string;
+  /** « 2026-12-14 » */
+  date_evaluation: string;
+  note_sur: number;
+  coefficient: number;
+  locked: boolean;
+};
+
+/** Crée une évaluation et renvoie le message du serveur */
+export async function createEvaluation(input: NewEvaluationInput) {
+  const { data } = await api.post("/evaluations", input);
+  return okMessage(data, "Évaluation créée avec succès.");
+}
