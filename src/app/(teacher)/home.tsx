@@ -1,11 +1,13 @@
 import Logo from "@/components/ui/Logo";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getMe, User } from "@/api/auth";
+import { getClasses } from "@/api/classes";
+import { Enseignement, getEnseignements } from "@/api/enseignements";
 import { useGo } from "@/hooks/use-go";
 import { useLogout } from "@/hooks/use-logout";
 import { useTeacherClasses } from "@/hooks/use-teacher-classes";
 import { initials } from "@/utils/text";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ReactNode, useEffect, useState } from "react";
@@ -107,6 +109,33 @@ export default function TeacherHome() {
   const [selectedId, setSelectedId] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [meLoading, setMeLoading] = useState(true);
+  // Statistiques réelles : les enseignements de l'enseignant (GET /enseignements) et l'effectif de ses classes (GET /classes)
+  const [ens, setEns] = useState<Enseignement[] | null>(null);
+  const [ensFailed, setEnsFailed] = useState(false);
+  const [effectifs, setEffectifs] = useState<Record<string, number | null> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getEnseignements()
+      .then((list) => {
+        if (active) setEns(list);
+      })
+      .catch(() => {
+        if (active) setEnsFailed(true);
+      });
+    // Effectifs : si la liste des classes n'est pas accessible, la carte Élèves l'indique
+    getClasses()
+      .then((all) => {
+        if (active)
+          setEffectifs(Object.fromEntries(all.map((c) => [c.public_key, c.effectif_actuel])));
+      })
+      .catch(() => {
+        if (active) setEffectifs({});
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -140,10 +169,20 @@ export default function TeacherHome() {
   });
   const nextCourse = schedule.find((s) => s.status === "next");
 
-  const pendingCopies = classes.reduce((sum, c) => sum + c.task.submitted, 0);
-  const pendingTasks = classes.filter((c) => c.task.submitted > 0).length;
 
   const plural = (n: number) => (n > 1 ? "s" : "");
+
+  // Chiffres tirés des enseignements : null tant qu'ils chargent
+  const ready = ens !== null || ensFailed;
+  const list = ens ?? [];
+  const myClasses = [...new Set(list.map((e) => e.classe_key || e.classe).filter(Boolean))];
+  const ppClasses = [...new Set(list.filter((e) => e.is_pp).map((e) => e.classe).filter(Boolean))];
+  const myMatieres = [...new Set(list.map((e) => e.matiere).filter(Boolean))];
+  const hours = list.reduce((sum, e) => sum + (e.volume_horaire ?? 0), 0);
+  const known = effectifs ? myClasses.filter((k) => effectifs[k] != null) : [];
+  const pupils = known.reduce((sum, k) => sum + (effectifs?.[k] ?? 0), 0);
+  const stat = (v: number | string) => (!ready ? null : ensFailed ? "—" : String(v));
+  const openEns = () => go("/(teacher)/gestion/enseignements" as Href);
 
   const today = new Date()
     .toLocaleDateString("fr-FR", {
@@ -265,32 +304,56 @@ export default function TeacherHome() {
             </View>
           )} */}
 
-          {/* Statistiques */}
-          <View className="flex-row gap-3">
-            <StatCard
-              value={String(schedule.length)}
-              icon={
-                <Ionicons name="calendar-outline" size={20} color="#6B7A90" />
-              }
-              label="Cours aujourd'hui"
-              sub={
-                schedule.length > 0
-                  ? `De ${schedule[0].start} à ${schedule[schedule.length - 1].end}`
-                  : "Aucun cours prévu"
-              }
-            />
-            <StatCard
-              value={String(pendingCopies)}
-              icon={
-                <MaterialCommunityIcons
-                  name="clipboard-check-outline"
-                  size={20}
-                  color="#6B7A90"
-                />
-              }
-              label="Copies à corriger"
-              sub={`${pendingTasks} devoir${plural(pendingTasks)} en attente`}
-            />
+          {/* Statistiques : vraies valeurs, tirées des enseignements de l'enseignant */}
+          <View className="gap-3">
+            <View className="flex-row gap-3">
+              <StatCard
+                value={stat(myClasses.length)}
+                icon={<Ionicons name="people-outline" size={20} color="#6B7A90" />}
+                label={`Classe${plural(myClasses.length)}`}
+                sub={
+                  ensFailed
+                    ? "Enseignements indisponibles"
+                    : ppClasses.length > 0
+                      ? `Professeur principal : ${ppClasses.join(", ")}`
+                      : "Professeur principal d'aucune classe"
+                }
+                onPress={openEns}
+              />
+              <StatCard
+                value={
+                  !ready || effectifs === null
+                    ? null
+                    : ensFailed || (myClasses.length > 0 && known.length === 0)
+                      ? "—"
+                      : String(pupils)
+                }
+                icon={<Ionicons name="school-outline" size={20} color="#6B7A90" />}
+                label={`Élève${plural(pupils)}`}
+                sub={
+                  myClasses.length > 0 && known.length === 0
+                    ? "Effectifs indisponibles"
+                    : `Dans vos ${myClasses.length} classe${plural(myClasses.length)}`
+                }
+                onPress={() => go("/(teacher)/gestion/eleves" as Href)}
+              />
+            </View>
+            <View className="flex-row gap-3">
+              <StatCard
+                value={stat(myMatieres.length)}
+                icon={<Ionicons name="book-outline" size={20} color="#6B7A90" />}
+                label={`Matière${plural(myMatieres.length)}`}
+                sub={myMatieres.length > 0 ? myMatieres.join(", ") : "Aucune matière attribuée"}
+                onPress={openEns}
+              />
+              <StatCard
+                value={stat(`${hours.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h`)}
+                icon={<Ionicons name="time-outline" size={20} color="#6B7A90" />}
+                label="Par semaine"
+                sub={`${list.length} enseignement${plural(list.length)}`}
+                onPress={openEns}
+              />
+            </View>
           </View>
 
           {/* Mes classes */}
@@ -478,24 +541,37 @@ function StatCard({
   icon,
   label,
   sub,
+  onPress,
 }: {
-  value: string;
+  /** null : en chargement */
+  value: string | null;
   icon: ReactNode;
   label: string;
   sub: string;
+  onPress?: () => void;
 }) {
   return (
-    <View className="flex-1 rounded-3xl bg-white p-4 shadow-sm">
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      className="flex-1 rounded-3xl bg-white p-4 shadow-sm active:opacity-80"
+    >
       <View className="flex-row items-start justify-between">
-        <Text className="font-inter-bold text-[32px] leading-9 text-primary">
-          {value}
-        </Text>
+        {value === null ? (
+          <Skeleton width={56} height={32} />
+        ) : (
+          <Text className="font-inter-bold text-[32px] leading-9 text-primary">
+            {value}
+          </Text>
+        )}
         {icon}
       </View>
       <Text className="mt-3 font-inter-semibold text-[14px] text-ink">
         {label}
       </Text>
-      <Text className="mt-0.5 font-inter text-xs text-muted">{sub}</Text>
-    </View>
+      <Text numberOfLines={2} className="mt-0.5 font-inter text-xs text-muted">
+        {value === null ? " " : sub}
+      </Text>
+    </Pressable>
   );
 }
