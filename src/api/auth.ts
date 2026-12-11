@@ -1,6 +1,7 @@
 import { api, clearToken, okMessage, saveToken } from "@/api/client";
 import { DeviceInfo, deviceLabel } from "@/utils/device";
 import axios from "axios";
+import { Href } from "expo-router";
 
 /** En développement uniquement : affiche des données dans le terminal (jamais le token) */
 function showJson(title: string, data: unknown) {
@@ -58,6 +59,18 @@ type MeResponse = {
   roles: string[];
   permissions: string[];
 };
+
+// L'espace ouvert selon les rôles renvoyés par l'API : le premier rôle actif de la liste l'emporte
+const HOME_BY_ROLE: [UserRole, Href][] = [
+  ["super_admin", "/(superadmin)/home"],
+  ["admin", "/(adminschool)/home"],
+  ["enseignant", "/(teacher)/home"],
+];
+
+/** L'accueil de l'utilisateur, ou null si aucun espace ne correspond à ses rôles */
+export function homeFor(user: User): Href | null {
+  return HOME_BY_ROLE.find(([role]) => hasRole(user, role))?.[1] ?? null;
+}
 
 export function hasRole(user: User, role: UserRole) {
   return (

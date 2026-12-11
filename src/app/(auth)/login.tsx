@@ -1,10 +1,9 @@
 import Logo from "@/components/ui/Logo";
 import {
-  hasRole,
+  homeFor,
   login,
   loginErrorMessage,
   showLoginError,
-  UserRole,
 } from "@/api/auth";
 import { clearToken } from "@/api/client";
 import Button from "@/components/ui/Button";
@@ -12,7 +11,7 @@ import Input from "@/components/ui/Input";
 import { MotionView } from "@/components/ui/MotionView";
 import { showToast } from "@/components/ui/Toast";
 import { getDeviceInfo } from "@/utils/device";
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -22,13 +21,6 @@ import {
   Text,
   View,
 } from "react-native";
-
-// L'espace ouvert selon les rôles renvoyés par l'API : le premier rôle actif de la liste l'emporte
-const HOME_BY_ROLE: [UserRole, Href][] = [
-  ["super_admin", "/(superadmin)/home"],
-  ["admin", "/(adminschool)/home"],
-  ["enseignant", "/(teacher)/home"],
-];
 
 export default function Login() {
   const [identifiant, setIdentifiant] = useState("");
@@ -76,7 +68,7 @@ export default function Login() {
         getDeviceInfo(),
       );
 
-      const home = HOME_BY_ROLE.find(([role]) => hasRole(user, role))?.[1];
+      const home = homeFor(user);
       if (home) {
         router.replace(home);
       } else {
