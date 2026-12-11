@@ -37,7 +37,6 @@ export const PROFESSIONS = [
   "Éducateur",
   "Enseignant",
   "Nounou",
-  "Parent",
   "Secrétaire",
   "Surveillant général",
 ].map((p) => ({ value: p, label: p }));
