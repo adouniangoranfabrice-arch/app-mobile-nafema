@@ -81,6 +81,12 @@ const ACCESS = {
     screens: ["eleves", "absences"],
     entities: [],
   },
+  // Secrétaire : élèves, bulletins et absences de son établissement, en lecture
+  "(secretaire)": {
+    canEdit: false,
+    screens: ["eleves", "bulletins", "absences"],
+    entities: [],
+  },
   // Économe : la gestion financière de son établissement, en lecture (pas de formulaire de frais)
   "(econome)": {
     canEdit: false,

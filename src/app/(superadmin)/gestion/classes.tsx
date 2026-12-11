@@ -53,7 +53,7 @@ type School = { key: string; name: string };
 export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
   const router = useRouter();
   const { canEdit, href } = useGestion();
-  const space = useSegments()[0]; // l'onglet Classes de l'espace courant (admin école ou éducateur)
+  const space = useSegments()[0]; // l'onglet Classes de l'espace courant (admin école, éducateur, secrétaire)
   const listRef = useRef<FlatList<Classe>>(null);
   const lastRequest = useRef(0);
 

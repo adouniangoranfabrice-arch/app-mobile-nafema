@@ -24,9 +24,9 @@ const fullName = (e: Eleve) => `${e.nom} ${e.prenoms}`.trim() || "Élève sans n
 export default function Eleves() {
   const router = useRouter();
   const { href } = useGestion();
-  // Admin école et éducateur : les élèves de leur établissement
+  // Admin école, éducateur et secrétaire : les élèves de leur établissement
   const space = useSegments()[0];
-  const adminSchool = space === "(adminschool)" || space === "(educateur)";
+  const adminSchool = ["(adminschool)", "(educateur)", "(secretaire)"].includes(space);
 
   const { items: eleves, status, refreshing, error, retry, refresh } = useApiList(async () => {
     const list = await getAllEleves();

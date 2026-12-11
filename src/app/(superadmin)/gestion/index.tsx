@@ -45,7 +45,8 @@ export default function gestion() {
     space === "(adminschool)" ||
     space === "(teacher)" ||
     space === "(educateur)" ||
-    space === "(econome)";
+    space === "(econome)" ||
+    space === "(secretaire)";
 
   return (
     <View className="flex-1 bg-page">
@@ -79,6 +80,7 @@ export default function gestion() {
             {(canOpen("drenas") || canOpen("iepps")) && <DrenasManagement />}
             {ENTITY_KEYS.some(canUse) && <OrganisationManagement />}
             {others && canOpen("evaluations") && <PedagogyManagement />}
+            {!canOpen("evaluations") && canOpen("bulletins") && <BulletinsManagement />}
             {canOpen("finances") && <FinanceManagement />}
             {others && (canOpen("echeances") || canOpen("absences")) && (
               <SchoolLifeManagement />
@@ -207,6 +209,25 @@ function PedagogyManagement() {
   );
 }
 
+/* ---------- Cadre « Pédagogie & évaluations » (secrétaire) ---------- */
+
+/** Comme le menu du site du secrétaire : seulement les bulletins */
+function BulletinsManagement() {
+  const router = useRouter();
+  const { href } = useGestion();
+
+  return (
+    <AccordionCard icon="checkmark-done-outline" title="Pédagogie & évaluations" subtitle="Bulletins">
+      <LinkRow
+        icon="document-text-outline"
+        title="Bulletins"
+        summary="Bientôt disponible"
+        onPress={() => router.push(href("bulletins"))}
+      />
+    </AccordionCard>
+  );
+}
+
 /* ---------- Cadre « Élèves & familles » ---------- */
 
 function FamilyManagement() {
@@ -242,7 +263,7 @@ function SchoolLifeManagement() {
   const { href, canOpen } = useGestion();
   // Éducateur : absences en attente de l'API, sans données fictives
   const absences =
-    useSegments()[0] === "(educateur)"
+    ["(educateur)", "(secretaire)"].includes(useSegments()[0])
       ? "Bientôt disponible"
       : `${ABSENCES.length} absence${plural(ABSENCES.length)}`;
   const subtitle = [
