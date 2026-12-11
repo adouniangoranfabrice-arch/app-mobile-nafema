@@ -11,7 +11,7 @@ import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { loadThemePref, PAGE_BACKGROUND, THEME_VARS } from "@/theme/theme";
 import { colorScheme as nativeWindScheme, useColorScheme } from "nativewind";
@@ -52,17 +52,27 @@ export default function RootLayout() {
       </View>
     );
 
+  // Thème de navigation : toutes les piles (Gestion, Classes…) et les onglets prennent le fond de l'application.
+  // Sans lui, le fond par défaut (gris-blanc, toujours clair) apparaît une fraction de seconde au retour : le « flash ».
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: { ...base.colors, background: PAGE_BACKGROUND[scheme], card: PAGE_BACKGROUND[scheme] },
+  };
+
   // Les couleurs du thème sont posées ici : tous les écrans en héritent
   return (
-    <View style={[{ flex: 1 }, THEME_VARS[scheme]]}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: PAGE_BACKGROUND[scheme] },
-        }}
-      />
-      <ConfirmHost />
-      <ToastHost />
-    </View>
+    <ThemeProvider value={navTheme}>
+      <View style={[{ flex: 1, backgroundColor: PAGE_BACKGROUND[scheme] }, THEME_VARS[scheme]]}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: PAGE_BACKGROUND[scheme] },
+          }}
+        />
+        <ConfirmHost />
+        <ToastHost />
+      </View>
+    </ThemeProvider>
   );
 }
