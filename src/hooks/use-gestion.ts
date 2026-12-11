@@ -75,6 +75,12 @@ const ACCESS = {
     screens: ["eleves", "evaluations", "absences"],
     entities: [],
   },
+  // Éducateur : suivi des élèves de son établissement, en lecture
+  "(educateur)": {
+    canEdit: false,
+    screens: ["eleves", "absences"],
+    entities: [],
+  },
 } satisfies Record<string, Access>;
 
 type Space = keyof typeof ACCESS;

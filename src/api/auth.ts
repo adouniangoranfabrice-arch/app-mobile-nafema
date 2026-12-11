@@ -8,7 +8,7 @@ function showJson(title: string, data: unknown) {
   if (__DEV__) console.log(title, JSON.stringify(data, null, 2));
 }
 
-export type UserRole = "super_admin" | "admin" | "enseignant";
+export type UserRole = "super_admin" | "admin" | "enseignant" | "educateur";
 
 type Profile = {
   pubkey: string;
@@ -65,6 +65,7 @@ const HOME_BY_ROLE: [UserRole, Href][] = [
   ["super_admin", "/(superadmin)/home"],
   ["admin", "/(adminschool)/home"],
   ["enseignant", "/(teacher)/home"],
+  ["educateur", "/(educateur)/home"],
 ];
 
 /** L'accueil de l'utilisateur, ou null si aucun espace ne correspond à ses rôles */

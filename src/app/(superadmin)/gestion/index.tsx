@@ -43,7 +43,8 @@ export default function gestion() {
   const settings =
     space === "(superadmin)" ||
     space === "(adminschool)" ||
-    space === "(teacher)";
+    space === "(teacher)" ||
+    space === "(educateur)";
 
   return (
     <View className="flex-1 bg-page">
@@ -238,7 +239,11 @@ function FamilyManagement() {
 function SchoolLifeManagement() {
   const router = useRouter();
   const { href, canOpen } = useGestion();
-  const absences = `${ABSENCES.length} absence${plural(ABSENCES.length)}`;
+  // Éducateur : absences en attente de l'API, sans données fictives
+  const absences =
+    useSegments()[0] === "(educateur)"
+      ? "Bientôt disponible"
+      : `${ABSENCES.length} absence${plural(ABSENCES.length)}`;
   const subtitle = [
     canOpen("echeances") && "Échéances",
     canOpen("absences") && "Absences",

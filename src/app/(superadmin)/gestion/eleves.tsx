@@ -24,12 +24,13 @@ const fullName = (e: Eleve) => `${e.nom} ${e.prenoms}`.trim() || "Élève sans n
 export default function Eleves() {
   const router = useRouter();
   const { href } = useGestion();
-  const adminSchool = useSegments()[0] === "(adminschool)";
+  // Admin école et éducateur : les élèves de leur établissement
+  const space = useSegments()[0];
+  const adminSchool = space === "(adminschool)" || space === "(educateur)";
 
   const { items: eleves, status, refreshing, error, retry, refresh } = useApiList(async () => {
     const list = await getAllEleves();
     if (!adminSchool) return list;
-    // Admin école : les élèves de son établissement
     const me = await getMe().catch(() => null);
     return ofSchool(list, me?.etablissement ?? null);
   });

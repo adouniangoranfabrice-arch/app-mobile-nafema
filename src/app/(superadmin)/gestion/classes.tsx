@@ -23,7 +23,7 @@ import { confirmDelete } from "@/utils/confirm";
 import { ofSchool } from "@/utils/school";
 import { normalize } from "@/utils/text";
 import { Ionicons } from "@expo/vector-icons";
-import { Href, useFocusEffect, useRouter } from "expo-router";
+import { Href, useFocusEffect, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -53,6 +53,7 @@ type School = { key: string; name: string };
 export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
   const router = useRouter();
   const { canEdit, href } = useGestion();
+  const space = useSegments()[0]; // l'onglet Classes de l'espace courant (admin école ou éducateur)
   const listRef = useRef<FlatList<Classe>>(null);
   const lastRequest = useRef(0);
 
@@ -142,7 +143,7 @@ export function ClassesScreen({ asTab = false }: { asTab?: boolean }) {
   // Dans l'onglet, le détail s'ouvre dans la pile de l'onglet : le retour revient à cette liste
   const detailHref = (params: Record<string, string>) =>
     asTab
-      ? ({ pathname: "/(adminschool)/classes/classe-detail", params } as Href)
+      ? ({ pathname: `/${space}/classes/classe-detail`, params } as Href)
       : href("classe-detail", params);
 
   const openDetail = (c: Classe) =>
