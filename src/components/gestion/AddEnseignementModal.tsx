@@ -2,7 +2,7 @@ import { getClasses } from "@/api/classes";
 import { apiErrorMessage } from "@/api/client";
 import { EnseignementInput } from "@/api/enseignements";
 import { getAllMatieres } from "@/api/matieres";
-import { getPersonnels } from "@/api/personnels";
+import { getPersonnels, isEnseignant } from "@/api/personnels";
 import CheckboxRow from "@/components/ui/CheckboxRow";
 import { FormSheet, SheetModal } from "@/components/ui/FormSheet";
 import Input from "@/components/ui/Input";
@@ -61,7 +61,8 @@ function Form({ onClose, onSave }: Omit<Props, "visible">) {
           label: x.niveau_name ? `${x.name} (${x.niveau_name})` : x.name,
         })),
         matieres: m.map((x) => ({ value: x.public_key, label: x.code ? `${x.name} (${x.code})` : x.name })),
-        enseignants: p.map((x) => ({ value: x.public_key, label: x.name })),
+        // Seulement les personnels au rôle enseignant
+        enseignants: p.filter(isEnseignant).map((x) => ({ value: x.public_key, label: x.name })),
       });
     });
     return () => {

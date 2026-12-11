@@ -128,6 +128,8 @@ export type Personnel = {
   active: boolean;
   etab_name: string;
   etab_key: string;
+  /** Rôles du compte (« enseignant »…), vides si la liste ne les donne pas */
+  roles: string[];
 };
 
 type RawPersonnel = Record<string, unknown>;
@@ -156,8 +158,25 @@ function toPersonnel(p: RawPersonnel): Personnel {
     active: [true, 1, "1", "true"].includes(p.active as never),
     etab_name: txt(p.etablissement_nom ?? p.etab_name) || txt(etab?.name),
     etab_key: txt(p.etablissement_public_key) || txt(etab?.public_key),
+    roles: rolesOf(p),
   };
 }
+
+/** Rôles lus à plat ou dans « user » : chaînes ou objets { name } */
+function rolesOf(p: RawPersonnel): string[] {
+  const user = p.user && typeof p.user === "object" ? (p.user as Record<string, unknown>) : null;
+  const raw = p.roles ?? user?.roles ?? p.role ?? user?.role;
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return list
+    .map((r) => (r && typeof r === "object" ? txt((r as Record<string, unknown>).name) : txt(r)))
+    .filter(Boolean);
+}
+
+/** Personnel au rôle enseignant ; si la liste ne donne pas les rôles, sa profession « Enseignant » */
+export const isEnseignant = (p: Personnel) =>
+  p.roles.length > 0
+    ? p.roles.some((r) => r.toLowerCase() === "enseignant")
+    : p.profession.toLowerCase().startsWith("enseignant");
 
 /** Tous les personnels, page après page : la recherche se fait dans l'application */
 export async function getPersonnels() {
