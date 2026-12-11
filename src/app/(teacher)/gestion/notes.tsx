@@ -43,7 +43,8 @@ export default function Notes() {
         initials: initials(`${student.firstNames} ${student.lastName}`),
         classe_id: evaluation.classe_id,
         classe:
-          classes.find((c) => c.id === evaluation.classe_id)?.name ??
+          evaluation.classe_name ||
+          classes.find((c) => c.id === evaluation.classe_id)?.name ||
           "Classe introuvable",
       },
     ];
