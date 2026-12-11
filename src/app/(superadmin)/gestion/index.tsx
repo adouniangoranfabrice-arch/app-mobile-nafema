@@ -152,92 +152,49 @@ function PedagogyManagement() {
       title="Pédagogie & évaluations"
       subtitle="Évaluations, notes, compétences, bulletins, examens"
     >
-      <ExpandRow
+      {/* Une ligne par rubrique, comme les autres cadres : la création se fait depuis chaque liste */}
+      <LinkRow
         icon="checkmark-done-outline"
         title="Évaluations"
         summary={summary}
-      >
-        <SubLink
-          title="Nouvelle évaluation"
-          onPress={() => router.push(href("nouvelle-evaluation"))}
-        />
-        <SubLink
-          title="Liste des évaluations"
-          onPress={() => router.push(href("evaluations"))}
-        />
-      </ExpandRow>
+        onPress={() => router.push(href("evaluations"))}
+      />
       <LinkRow
         icon="keypad-outline"
         title="Notes"
         summary={`${NOTES.length} note${plural(NOTES.length)}`}
         onPress={() => router.push(href("notes"))}
       />
-      <ExpandRow
+      <LinkRow
         icon="locate-outline"
         title="Compétences"
         summary={`${competences.length} compétence${plural(competences.length)}`}
-      >
-        <SubLink
-          title="Nouvelle compétence"
-          onPress={() => router.push(href("nouvelle-competence"))}
-        />
-        <SubLink
-          title="Liste des compétences"
-          onPress={() => router.push(href("competences"))}
-        />
-      </ExpandRow>
-      <ExpandRow
+        onPress={() => router.push(href("competences"))}
+      />
+      <LinkRow
         icon="list-outline"
         title="Évaluations-compétences"
         summary={`${evaluationsCompetences.length} évaluation${plural(evaluationsCompetences.length)}`}
-      >
-        <SubLink
-          title="Nouvelle évaluation"
-          onPress={() => router.push(href("nouvelle-evaluation-competence"))}
-        />
-        <SubLink
-          title="Liste des évaluations"
-          onPress={() => router.push(href("evaluations-competences"))}
-        />
-      </ExpandRow>
-      <ExpandRow
+        onPress={() => router.push(href("evaluations-competences"))}
+      />
+      <LinkRow
         icon="chatbox-ellipses-outline"
         title="Appréciations-matières"
         summary={`${appreciations.length} appréciation${plural(appreciations.length)}`}
-      >
-        <SubLink
-          title="Nouvelle appréciation"
-          onPress={() => router.push(href("nouvelle-appreciation"))}
-        />
-        <SubLink
-          title="Liste des appréciations"
-          onPress={() => router.push(href("appreciations"))}
-        />
-      </ExpandRow>
-      <ExpandRow
+        onPress={() => router.push(href("appreciations"))}
+      />
+      <LinkRow
         icon="document-text-outline"
         title="Bulletins"
         summary={`${BULLETINS.length} bulletin${plural(BULLETINS.length)}`}
-      >
-        <SubLink
-          title="Liste des bulletins"
-          onPress={() => router.push(href("bulletins"))}
-        />
-      </ExpandRow>
-      <ExpandRow
+        onPress={() => router.push(href("bulletins"))}
+      />
+      <LinkRow
         icon="document-outline"
         title="Examens"
         summary={`${examens.length} examen${plural(examens.length)}`}
-      >
-        <SubLink
-          title="Nouvel examen"
-          onPress={() => router.push(href("nouvel-examen"))}
-        />
-        <SubLink
-          title="Liste des examens"
-          onPress={() => router.push(href("examens"))}
-        />
-      </ExpandRow>
+        onPress={() => router.push(href("examens"))}
+      />
       <LinkRow
         icon="document-attach-outline"
         title="Types d'examens"
