@@ -81,6 +81,12 @@ const ACCESS = {
     screens: ["eleves", "absences"],
     entities: [],
   },
+  // Économe : la gestion financière de son établissement, en lecture (pas de formulaire de frais)
+  "(econome)": {
+    canEdit: false,
+    screens: ["finances", "frais", "paiements", "creances"],
+    entities: [],
+  },
 } satisfies Record<string, Access>;
 
 type Space = keyof typeof ACCESS;

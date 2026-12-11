@@ -44,7 +44,8 @@ export default function gestion() {
     space === "(superadmin)" ||
     space === "(adminschool)" ||
     space === "(teacher)" ||
-    space === "(educateur)";
+    space === "(educateur)" ||
+    space === "(econome)";
 
   return (
     <View className="flex-1 bg-page">
@@ -72,7 +73,7 @@ export default function gestion() {
           <Stagger>
             <PersonalInformation settings={settings} />
             {others && canOpen("periodes") && <AcademicManagement />}
-            {others && <SchoolingManagement />}
+            {others && space !== "(econome)" && <SchoolingManagement />}
             {space === "(teacher)" && <TeacherOrganisation />}
             {others && canOpen("familles") && <FamilyManagement />}
             {(canOpen("drenas") || canOpen("iepps")) && <DrenasManagement />}
@@ -383,6 +384,8 @@ function FinanceManagement() {
   const retard = creances.filter((c) => enRetard(c));
   // Super admin : seulement Créances, Plans et Abonnements ; l’admin école garde aussi Frais et Paiements
   const superAdmin = useSegments()[0] === "(superadmin)";
+  // Économe : seulement Frais, Paiements et Créances, comme son menu sur le site
+  const econome = useSegments()[0] === "(econome)";
 
   return (
     <AccordionCard
@@ -391,7 +394,9 @@ function FinanceManagement() {
       subtitle={
         superAdmin
           ? "Créances, plans, abonnements"
-          : "Frais, paiements, créances, plans, abonnements"
+          : econome
+            ? "Frais, paiements, créances"
+            : "Frais, paiements, créances, plans, abonnements"
       }
     >
       {!superAdmin && (
@@ -424,6 +429,7 @@ function FinanceManagement() {
           onPress={() => router.push(href("creances", { filtre: "retard" }))}
         />
       </ExpandRow>
+      {!econome && (
       <LinkRow
         icon="clipboard-outline"
         title="Plans"
@@ -434,8 +440,9 @@ function FinanceManagement() {
         }
         onPress={() => router.push(href("plans"))}
       />
+      )}
       {/* Super admin : un seul lien vers la liste complète ; admin école : actifs / expirés */}
-      {superAdmin ? (
+      {econome ? null : superAdmin ? (
         <LinkRow
           icon="repeat-outline"
           title="Abonnements"
