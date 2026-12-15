@@ -316,7 +316,7 @@ function TeacherOrganisation() {
       <LinkRow
         icon="calendar-outline"
         title="Emploi du temps"
-        summary="Bientôt disponible"
+        summary="Créneaux de vos cours"
         onPress={() => router.push(href("emploi-du-temps"))}
       />
       <LinkRow
