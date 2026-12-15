@@ -30,7 +30,7 @@ const toNumber = (v: string) => {
 export default function NouvelleEvaluation() {
   const router = useRouter();
   const { href } = useGestion();
-  const { refresh, evaluations } = useEvaluations();
+  const { refresh } = useEvaluations();
 
   const [enseignement, setEnseignement] = useState("");
   const [periode, setPeriode] = useState("");
@@ -89,25 +89,13 @@ export default function NouvelleEvaluation() {
   const years = new Set(
     (chosen ? [chosen] : (enseignements ?? [])).map((e) => e.annee_key).filter(Boolean),
   );
-  const periodesOfSchool = (periodes ?? []).filter((p) => years.has(p.annee_public_key));
-  // Repli si GET /periodes est refusé : les périodes déjà utilisées par les évaluations
-  // des enseignements de la même année (vraies données, mais seulement celles déjà utilisées)
-  const yearOfEnseignement = (key?: string) =>
-    enseignements?.find((e) => e.public_key === key)?.annee_key ?? "";
-  const fallbackOptions: Option[] = [
-    ...new Map(
-      evaluations
-        .filter((ev) => ev.periode_key && years.has(yearOfEnseignement(ev.enseignement_key)))
-        .map((ev) => [ev.periode_key!, { value: ev.periode_key!, label: ev.periode || "Période" }]),
-    ).values(),
-  ];
+  // Les périodes viennent uniquement de leur table (GET /periodes) ; sans année connue, toutes
+  const periodesOfSchool = (periodes ?? []).filter((p) => years.size === 0 || years.has(p.annee_public_key));
   const periodesDenied = failed.includes("périodes");
-  const periodeOptions: Option[] = periodesDenied
-    ? fallbackOptions
-    : periodesOfSchool.map((p) => ({
-        value: p.public_key,
-        label: p.annee_name ? `${p.name} (${p.annee_name})` : p.name,
-      }));
+  const periodeOptions: Option[] = periodesOfSchool.map((p) => ({
+    value: p.public_key,
+    label: p.annee_name ? `${p.name} (${p.annee_name})` : p.name,
+  }));
   const periodeHint =
     !periodes || !enseignements
       ? "Chargement…"
@@ -122,19 +110,7 @@ export default function NouvelleEvaluation() {
     setEnseignement(key);
     clear("enseignement");
     const year = enseignements?.find((e) => e.public_key === key)?.annee_key;
-    if (periodesDenied) {
-      // Repli : la période déjà utilisée par les évaluations de cette année (s'il n'y en a qu'une)
-      const used = [
-        ...new Set(
-          evaluations
-            .filter((ev) => ev.periode_key && yearOfEnseignement(ev.enseignement_key) === year)
-            .map((ev) => ev.periode_key!),
-        ),
-      ];
-      if (!used.includes(periode)) setPeriode(used.length === 1 ? used[0] : "");
-      return;
-    }
-    const ofYear = (periodes ?? []).filter((p) => p.annee_public_key === year);
+    const ofYear = (periodes ?? []).filter((p) => !year || p.annee_public_key === year);
     if (ofYear.some((p) => p.public_key === periode)) return; // la période choisie reste valable
     const today = toISO(new Date());
     const current = ofYear.find((p) => p.debut.slice(0, 10) <= today && today <= p.fin.slice(0, 10));
@@ -172,7 +148,6 @@ export default function NouvelleEvaluation() {
       date_evaluation: toISO(date),
       note_sur: sur,
       coefficient: coef,
-      locked: false, // une nouvelle évaluation reste modifiable
     })
       .then((message) => {
         showToast(message);
@@ -236,7 +211,7 @@ export default function NouvelleEvaluation() {
             }}
             error={
               errors.periode ??
-              (periodeOptions.length === 0 && periodesDenied
+              (periodesDenied
                 ? `Impossible de charger les périodes : ${periodesError}`
                 : undefined)
             }

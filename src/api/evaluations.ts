@@ -91,7 +91,6 @@ export type NewEvaluationInput = {
   date_evaluation: string;
   note_sur: number;
   coefficient: number;
-  locked: boolean;
 };
 
 /** Crée une évaluation et renvoie le message du serveur */
