@@ -89,3 +89,28 @@ export async function deleteCreneau(publicKey: string) {
   const { data } = await api.delete(`/emploi-du-temps/${encodeURIComponent(publicKey)}`);
   return okMessage(data, "Créneau supprimé avec succès.");
 }
+
+/** Ce qu'on envoie pour créer un créneau (POST /emploi-du-temps) */
+export type CreneauInput = {
+  enseignement: string;
+  /** public_key de la salle ; absente si « Aucune » */
+  salle?: string;
+  /** 1 = lundi … 5 = vendredi */
+  jour_semaine: number;
+  /** « 2026-12-14 » */
+  date_jour: string;
+  /** « 07:30 » */
+  heure_debut: string;
+  heure_fin: string;
+  actif: boolean;
+  commentaire?: string;
+};
+
+/** Crée un créneau et renvoie le message du serveur */
+export async function createCreneau(input: CreneauInput) {
+  const { data } = await api.post("/emploi-du-temps", input);
+  return okMessage(data, "Créneau créé avec succès.");
+}
+
+/** Les jours proposés dans le formulaire (valeur : jour_semaine) */
+export const JOUR_OPTIONS = JOURS.map((label, i) => ({ value: String(i + 1), label }));

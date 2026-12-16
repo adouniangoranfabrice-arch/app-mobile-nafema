@@ -81,6 +81,8 @@ export default function EmploiDuTemps() {
       icon="calendar-outline"
       searchPlaceholder="Rechercher par matière, classe, jour…"
       emptyLabel="Aucun créneau trouvé."
+      addLabel="Nouveau créneau"
+      onAdd={() => router.push(href("nouveau-creneau"))}
       status={status}
       onRetry={retry}
       errorMessage={error}

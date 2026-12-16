@@ -14,7 +14,13 @@ type Props = {
   minimumDate?: Date;
   maximumDate?: Date;
   error?: string;
+  /** time : choix d'une heure (affichée « 07:30 ») */
+  mode?: "date" | "time";
 };
+
+/** 7 h 30 → « 07:30 » */
+export const hhmm = (d: Date) =>
+  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 export default function DateField({
   label,
@@ -24,6 +30,7 @@ export default function DateField({
   minimumDate,
   maximumDate,
   error,
+  mode = "date",
 }: Props) {
   const [showPicker, setShowPicker] = useState(false);
   const fallback = defaultValue ?? new Date();
@@ -32,7 +39,8 @@ export default function DateField({
     if (Platform.OS === "android") {
       DateTimePickerAndroid.open({
         value: value ?? fallback,
-        mode: "date",
+        mode,
+        is24Hour: true,
         minimumDate,
         maximumDate,
         onChange: (event, date) => {
@@ -58,11 +66,17 @@ export default function DateField({
           error ? "border-red-500" : "border-line"
         }`}
       >
-        <Ionicons name="calendar-outline" size={20} color="#6B7A90" />
+        <Ionicons name={mode === "time" ? "time-outline" : "calendar-outline"} size={20} color="#6B7A90" />
         <Text
           className={`flex-1 font-inter text-[15px] ${value ? "text-ink" : "text-[#9AA7B8]"}`}
         >
-          {value ? formatDate(value) : "Choisir une date"}
+          {value
+            ? mode === "time"
+              ? hhmm(value)
+              : formatDate(value)
+            : mode === "time"
+              ? "Choisir une heure"
+              : "Choisir une date"}
         </Text>
         <Ionicons
           name={
@@ -77,8 +91,9 @@ export default function DateField({
         <View className="mt-2 rounded-2xl bg-field px-2">
           <DateTimePicker
             value={value ?? fallback}
-            mode="date"
-            display="inline"
+            mode={mode}
+            display={mode === "time" ? "spinner" : "inline"}
+            is24Hour
             locale="fr-FR"
             minimumDate={minimumDate}
             maximumDate={maximumDate}
