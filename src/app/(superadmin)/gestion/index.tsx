@@ -302,7 +302,7 @@ function SchoolLifeManagement() {
 
 /* ---------- Cadre « Organisation scolaire » (enseignant) ---------- */
 
-/** Comme le menu du site de l'enseignant : emploi du temps et enseignements */
+/** Comme le menu du site de l'enseignant : emploi du temps, classes, matières, programmes, enseignements */
 function TeacherOrganisation() {
   const router = useRouter();
   const { href } = useGestion();
@@ -311,13 +311,31 @@ function TeacherOrganisation() {
     <AccordionCard
       icon="git-network-outline"
       title="Organisation scolaire"
-      subtitle="Emploi du temps et enseignements"
+      subtitle="Emploi du temps, classes, matières, programmes, enseignements"
     >
       <LinkRow
         icon="calendar-outline"
         title="Emploi du temps"
         summary="Créneaux de vos cours"
         onPress={() => router.push(href("emploi-du-temps"))}
+      />
+      <LinkRow
+        icon="people-outline"
+        title="Classes"
+        summary="Liste des classes"
+        onPress={() => router.push(href("classes"))}
+      />
+      <LinkRow
+        icon="book-outline"
+        title="Matières"
+        summary="Liste des matières"
+        onPress={() => router.push(href("matieres"))}
+      />
+      <LinkRow
+        icon="reader-outline"
+        title="Programmes"
+        summary="Coefficients et volumes horaires"
+        onPress={() => router.push(href("programmes"))}
       />
       <LinkRow
         icon="library-outline"
@@ -366,6 +384,7 @@ function SchoolingManagement() {
   const { students } = useStudents();
   const { canOpen, href } = useGestion();
   const activeCount = students.filter((s) => s.active).length;
+  const teacher = useSegments()[0] === "(teacher)";
 
   return (
     <AccordionCard
@@ -384,7 +403,7 @@ function SchoolingManagement() {
       <LinkRow
         icon="people-outline"
         // Enseignant : « Liste des élèves », comme sur le site
-        title={canOpen("inscriptions") ? "Élèves" : "Liste des élèves"}
+        title={canOpen("inscriptions") && !teacher ? "Élèves" : "Liste des élèves"}
         summary="Liste des élèves enregistrés"
         onPress={() => router.push(href("eleves"))}
       />

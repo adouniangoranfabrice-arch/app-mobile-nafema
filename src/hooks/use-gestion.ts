@@ -72,7 +72,8 @@ const ACCESS = {
   },
   "(teacher)": {
     canEdit: false,
-    screens: ["eleves", "evaluations", "absences"],
+    // Comme son menu sur le site : années, périodes, inscriptions, élèves, organisation scolaire (en lecture)
+    screens: ["annees", "periodes", "inscriptions", "eleves", "evaluations", "absences"],
     entities: [],
   },
   // Éducateur : suivi des élèves de son établissement, en lecture
