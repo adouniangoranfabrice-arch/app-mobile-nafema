@@ -88,6 +88,12 @@ const ACCESS = {
     screens: ["eleves", "bulletins", "absences"],
     entities: [],
   },
+  // Censeur : suivi pédagogique de son établissement (classes, enseignements, évaluations, discipline), en lecture
+  "(censeur)": {
+    canEdit: false,
+    screens: ["annees", "periodes", "inscriptions", "eleves", "evaluations", "echeances", "absences", "personnels"],
+    entities: [],
+  },
   // Économe : la gestion financière de son établissement, en lecture (pas de formulaire de frais)
   "(econome)": {
     canEdit: false,

@@ -46,7 +46,9 @@ export default function gestion() {
     space === "(teacher)" ||
     space === "(educateur)" ||
     space === "(econome)" ||
-    space === "(secretaire)";
+    space === "(secretaire)" ||
+    space === "(censeur)";
+  const censeur = space === "(censeur)";
 
   return (
     <View className="flex-1 bg-page">
@@ -75,17 +77,17 @@ export default function gestion() {
             <PersonalInformation settings={settings} />
             {others && canOpen("periodes") && <AcademicManagement />}
             {others && space !== "(econome)" && <SchoolingManagement />}
-            {space === "(teacher)" && <TeacherOrganisation />}
+            {(space === "(teacher)" || censeur) && <TeacherOrganisation censeur={censeur} />}
             {others && canOpen("familles") && <FamilyManagement />}
             {(canOpen("drenas") || canOpen("iepps")) && <DrenasManagement />}
             {ENTITY_KEYS.some(canUse) && <OrganisationManagement />}
-            {others && canOpen("evaluations") && <PedagogyManagement />}
+            {others && canOpen("evaluations") && (censeur ? <CenseurPedagogy /> : <PedagogyManagement />)}
             {!canOpen("evaluations") && canOpen("bulletins") && <BulletinsManagement />}
             {canOpen("finances") && <FinanceManagement />}
             {others && (canOpen("echeances") || canOpen("absences")) && (
               <SchoolLifeManagement />
             )}
-            {canUse("personnels") && <AdministrationManagement />}
+            {(canUse("personnels") || canOpen("personnels")) && <AdministrationManagement />}
 
             <Pressable
               onPress={signOut}
@@ -209,6 +211,50 @@ function PedagogyManagement() {
   );
 }
 
+/* ---------- Cadre « Pédagogie & évaluations » (censeur) ---------- */
+
+/** Comme le menu du site du censeur : les évaluations viennent de l'API, le reste attend ses routes */
+function CenseurPedagogy() {
+  const router = useRouter();
+  const { href } = useGestion();
+  const { evaluations } = useEvaluations();
+  const rows: { icon: IconName; title: string; screen: string }[] = [
+    { icon: "keypad-outline", title: "Notes", screen: "notes" },
+    { icon: "locate-outline", title: "Compétences", screen: "competences" },
+    { icon: "list-outline", title: "Évaluations-compétences", screen: "evaluations-competences" },
+    { icon: "chatbox-ellipses-outline", title: "Appréciations-matières", screen: "appreciations" },
+    { icon: "document-text-outline", title: "Bulletins", screen: "bulletins" },
+    { icon: "ribbon-outline", title: "Décisions annuelles", screen: "decisions-annuelles" },
+    { icon: "document-outline", title: "Examens", screen: "examens" },
+    { icon: "documents-outline", title: "Candidatures aux examens", screen: "candidatures-examens" },
+    { icon: "document-attach-outline", title: "Types d'examens", screen: "types-examens" },
+  ];
+
+  return (
+    <AccordionCard
+      icon="checkmark-done-outline"
+      title="Pédagogie & évaluations"
+      subtitle="Évaluations, notes, compétences, bulletins, examens"
+    >
+      <LinkRow
+        icon="checkmark-done-outline"
+        title="Évaluations"
+        summary={`${evaluations.length} évaluation${plural(evaluations.length)}`}
+        onPress={() => router.push(href("evaluations"))}
+      />
+      {rows.map((row) => (
+        <LinkRow
+          key={row.screen}
+          icon={row.icon}
+          title={row.title}
+          summary="Bientôt disponible"
+          onPress={() => router.push(href(row.screen))}
+        />
+      ))}
+    </AccordionCard>
+  );
+}
+
 /* ---------- Cadre « Pédagogie & évaluations » (secrétaire) ---------- */
 
 /** Comme le menu du site du secrétaire : seulement les bulletins */
@@ -263,7 +309,7 @@ function SchoolLifeManagement() {
   const { href, canOpen } = useGestion();
   // Éducateur : absences en attente de l'API, sans données fictives
   const absences =
-    ["(educateur)", "(secretaire)"].includes(useSegments()[0])
+    ["(educateur)", "(secretaire)", "(censeur)"].includes(useSegments()[0])
       ? "Bientôt disponible"
       : `${ABSENCES.length} absence${plural(ABSENCES.length)}`;
   const subtitle = [
@@ -302,8 +348,9 @@ function SchoolLifeManagement() {
 
 /* ---------- Cadre « Organisation scolaire » (enseignant) ---------- */
 
-/** Comme le menu du site de l'enseignant : emploi du temps, classes, matières, programmes, enseignements */
-function TeacherOrganisation() {
+/** Comme le menu du site de l'enseignant : emploi du temps, classes, matières, programmes, enseignements.
+ *  Censeur : en plus, niveaux, séries et salles en tête. */
+function TeacherOrganisation({ censeur = false }: { censeur?: boolean }) {
   const router = useRouter();
   const { href } = useGestion();
 
@@ -311,8 +358,34 @@ function TeacherOrganisation() {
     <AccordionCard
       icon="git-network-outline"
       title="Organisation scolaire"
-      subtitle="Emploi du temps, classes, matières, programmes, enseignements"
+      subtitle={
+        censeur
+          ? "Niveaux, séries, salles, emploi du temps, classes, matières…"
+          : "Emploi du temps, classes, matières, programmes, enseignements"
+      }
     >
+      {censeur && (
+        <>
+          <LinkRow
+            icon="layers-outline"
+            title="Niveaux"
+            summary="Liste des niveaux"
+            onPress={() => router.push(href("niveaux"))}
+          />
+          <LinkRow
+            icon="git-branch-outline"
+            title="Séries"
+            summary="Liste des séries"
+            onPress={() => router.push(href("series"))}
+          />
+          <LinkRow
+            icon="easel-outline"
+            title="Salles"
+            summary="Liste des salles"
+            onPress={() => router.push(href("salles"))}
+          />
+        </>
+      )}
       <LinkRow
         icon="calendar-outline"
         title="Emploi du temps"
@@ -384,7 +457,8 @@ function SchoolingManagement() {
   const { students } = useStudents();
   const { canOpen, href } = useGestion();
   const activeCount = students.filter((s) => s.active).length;
-  const teacher = useSegments()[0] === "(teacher)";
+  // Enseignant et censeur : « Liste des élèves », comme sur le site
+  const teacher = ["(teacher)", "(censeur)"].includes(useSegments()[0]);
 
   return (
     <AccordionCard
@@ -712,7 +786,7 @@ function AdministrationManagement() {
 
   const staff = records("personnels").length;
   // Admin école : la liste réelle (GET /personnels) ; super admin : la rubrique Organisation
-  const adminSchool = useSegments()[0] === "(adminschool)";
+  const adminSchool = ["(adminschool)", "(censeur)"].includes(useSegments()[0]);
 
   return (
     <AccordionCard

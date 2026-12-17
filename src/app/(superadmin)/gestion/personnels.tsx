@@ -16,7 +16,8 @@ const plural = (n: number) => (n > 1 ? "s" : "");
 export default function Personnels() {
   const router = useRouter();
   const { href, canEdit } = useGestion();
-  const adminSchool = useSegments()[0] === "(adminschool)";
+  // Admin école et censeur : les personnels de leur établissement
+  const adminSchool = ["(adminschool)", "(censeur)"].includes(useSegments()[0]);
 
   // Retour du formulaire « Nouveau personnel » : la liste se recharge discrètement
   const { items: personnels, status, refreshing, error, retry, refresh } = useApiList(

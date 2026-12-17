@@ -26,7 +26,7 @@ export default function Eleves() {
   const { href } = useGestion();
   // Admin école, éducateur et secrétaire : les élèves de leur établissement
   const space = useSegments()[0];
-  const adminSchool = ["(adminschool)", "(educateur)", "(secretaire)"].includes(space);
+  const adminSchool = ["(adminschool)", "(educateur)", "(secretaire)", "(censeur)"].includes(space);
 
   const { items: eleves, status, refreshing, error, retry, refresh } = useApiList(async () => {
     const list = await getAllEleves();
