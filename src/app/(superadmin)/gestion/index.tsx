@@ -47,7 +47,8 @@ export default function gestion() {
     space === "(educateur)" ||
     space === "(econome)" ||
     space === "(secretaire)" ||
-    space === "(censeur)";
+    space === "(censeur)" ||
+    space === "(nounou)";
   const censeur = space === "(censeur)";
 
   return (
@@ -309,7 +310,7 @@ function SchoolLifeManagement() {
   const { href, canOpen } = useGestion();
   // Éducateur : absences en attente de l'API, sans données fictives
   const absences =
-    ["(educateur)", "(secretaire)", "(censeur)"].includes(useSegments()[0])
+    ["(educateur)", "(secretaire)", "(censeur)", "(nounou)"].includes(useSegments()[0])
       ? "Bientôt disponible"
       : `${ABSENCES.length} absence${plural(ABSENCES.length)}`;
   const subtitle = [

@@ -8,7 +8,7 @@ function showJson(title: string, data: unknown) {
   if (__DEV__) console.log(title, JSON.stringify(data, null, 2));
 }
 
-export type UserRole = "super_admin" | "admin" | "enseignant" | "educateur" | "econome" | "secretaire" | "censeur";
+export type UserRole = "super_admin" | "admin" | "enseignant" | "educateur" | "econome" | "secretaire" | "censeur" | "nounou";
 
 type Profile = {
   pubkey: string;
@@ -69,6 +69,7 @@ const HOME_BY_ROLE: [UserRole, Href][] = [
   ["educateur", "/(educateur)/home"],
   ["econome", "/(econome)/home"],
   ["secretaire", "/(secretaire)/home"],
+  ["nounou", "/(nounou)/home"],
 ];
 
 /** L'accueil de l'utilisateur, ou null si aucun espace ne correspond à ses rôles */

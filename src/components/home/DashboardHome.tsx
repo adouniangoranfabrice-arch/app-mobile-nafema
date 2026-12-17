@@ -143,10 +143,18 @@ export default function DashboardHome({
 
           {/* Statistiques, comme le tableau de bord du site */}
           <View className="gap-3">
-            {!!title && (
+            {(!!title || !!subtitle) && (
               <View>
-                <Text className="font-inter-bold text-[20px] leading-7 text-ink">{title}</Text>
+                {!!title && <Text className="font-inter-bold text-[20px] leading-7 text-ink">{title}</Text>}
                 {!!subtitle && <Text className="mt-0.5 font-inter text-[13px] text-muted">{subtitle}</Text>}
+              </View>
+            )}
+            {/* Espace sans compteur (nounou) : le même message que le site */}
+            {stats.length === 0 && (
+              <View className="rounded-3xl bg-white p-6 shadow-sm">
+                <Text className="font-inter text-[14px] text-muted">
+                  Aucun indicateur disponible pour votre espace pour le moment.
+                </Text>
               </View>
             )}
             {rows.map((row) => (

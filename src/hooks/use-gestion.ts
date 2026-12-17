@@ -94,6 +94,12 @@ const ACCESS = {
     screens: ["annees", "periodes", "inscriptions", "eleves", "evaluations", "echeances", "absences", "personnels"],
     entities: [],
   },
+  // Nounou : élèves et absences de son établissement (préscolaire), en lecture
+  "(nounou)": {
+    canEdit: false,
+    screens: ["eleves", "absences"],
+    entities: [],
+  },
   // Économe : la gestion financière de son établissement, en lecture (pas de formulaire de frais)
   "(econome)": {
     canEdit: false,
